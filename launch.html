@@ -16,8 +16,8 @@
     // Patient standalone against the SMART Health IT R4 sandbox.
     // The sandbox reads the "/sim/..." segment and shows a patient login
     // because the launch type is patient-standalone (the 3 below).
-    // A different iss on the query string wins, so the SMART Launcher can
-    // still start this same page.
+    // A query-string "iss" overrides the default sandbox endpoint when launched
+    // from an external SMART Launcher.
     var launchOptions = [
       3, "", "", "AUTO",
       0, 0, 0,
@@ -25,9 +25,24 @@
       0, 1, ""
     ];
 
-    var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
-      + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
+    function encodeBase64Url(str) {
+      var bytes = new TextEncoder().encode(str);
+      var binary = "";
+      for (var i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary)
+        .replace(/=+$/g, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
+    }
+
+    var defaultSandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
+      + encodeBase64Url(JSON.stringify(launchOptions))
       + "/fhir";
+
+    var queryIss = new URLSearchParams(location.search).get("iss");
+    var targetIss = queryIss || defaultSandboxIss;
 
     // Request read-only access to Patient plus billing/payment FHIR R4 resources
     // (ExplanationOfBenefit, Claim, Coverage, Account) while keeping existing scopes.
@@ -43,7 +58,7 @@
     ].join(" ");
 
     // authorize() redirects the browser. Code after it does not run
-    // unless the sandbox cannot be reached.
+    // unless the sandbox cannot be reached or rejects the request.
     FHIR.oauth2.authorize({
       // Public client. The sandbox does not require a registered secret.
       clientId: "my_web_app",
@@ -51,10 +66,10 @@
       // Must be this app's index.html. fhir-client turns the relative URL
       // into the full GitHub Pages URL before sending it.
       redirectUri: "index.html",
-      iss: sandboxIss
+      iss: targetIss
     }).catch(function (error) {
       document.querySelector("h1").textContent = "Could not start sign-in";
-      document.getElementById("error").textContent = error.message || String(error);
+      document.getElementById("error").textContent = error && error.message ? error.message : String(error);
     });
   </script>
 </body>
