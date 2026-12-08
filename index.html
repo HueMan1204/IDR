@@ -3,21 +3,103 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My record | SMART Patient App</title>
+  <title>Billing &amp; Payment Record | Hospital Billing App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; line-height: 1.4; }
-    dt { margin-top: 0.8rem; font-weight: 600; }
-    dd { margin: 0.15rem 0 0; }
-    .error { color: #8a1f1f; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+      max-width: 52rem;
+      line-height: 1.5;
+      color: #1b2430;
+      background: #f7f9fc;
+    }
+    h1 {
+      font-size: 1.6rem;
+      margin: 0 0 1rem;
+    }
+    h2 {
+      font-size: 1.2rem;
+      margin: 1.5rem 0 0.75rem;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #d6deea;
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    dl {
+      display: grid;
+      grid-template-columns: minmax(140px, 190px) 1fr;
+      gap: 0.4rem 1rem;
+      margin: 0;
+    }
+    dt {
+      font-weight: 600;
+      color: #334155;
+    }
+    dd {
+      margin: 0;
+      word-break: break-word;
+    }
+    .status {
+      padding: 0.65rem 0.9rem;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      margin: 0.75rem 0;
+    }
+    .error {
+      color: #8a1f1f;
+      background: #fef2f2;
+      border-color: #fecaca;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      margin-top: 0.75rem;
+    }
+    .muted {
+      color: #475569;
+    }
+    .record-item {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 0.9rem;
+      margin-top: 0.9rem;
+    }
+    .record-item:first-child {
+      border-top: 0;
+      padding-top: 0;
+      margin-top: 0;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: #f8fafc;
+    }
+    .actions {
+      margin-top: 1rem;
+    }
+    @media (max-width: 600px) {
+      dl {
+        grid-template-columns: 1fr;
+      }
+      dt {
+        margin-top: 0.4rem;
+      }
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>My record</h1>
+    <h1 id="page-heading">Billing &amp; payment record</h1>
 
-    <section id="signed-out">
-      <p>Sign in as the patient to see your record from the SMART sandbox.</p>
+    <section id="signed-out" class="card">
+      <p>Sign in to view patient identity and available hospital billing or Explanation of Benefit (EOB) records from the SMART sandbox.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
@@ -25,21 +107,33 @@
     </section>
 
     <section id="record" hidden>
-      <dl>
-        <dt>Name</dt>
-        <dd id="name"></dd>
-        <dt>Gender</dt>
-        <dd id="gender"></dd>
-        <dt>Birth date</dt>
-        <dd id="birth-date"></dd>
-        <dt>Age</dt>
-        <dd id="age"></dd>
-      </dl>
-      <p><a href="./" id="sign-out">Sign out</a></p>
+      <div class="card">
+        <h2>Patient identity</h2>
+        <dl>
+          <dt>Name</dt>
+          <dd id="name"></dd>
+          <dt>Gender</dt>
+          <dd id="gender"></dd>
+          <dt>Birth date</dt>
+          <dd id="birth-date"></dd>
+          <dt>Age</dt>
+          <dd id="age"></dd>
+        </dl>
+      </div>
+
+      <div class="card">
+        <h2>Billing &amp; payment summary</h2>
+        <p id="billing-status" class="status" hidden></p>
+        <p id="billing-error" class="error" hidden></p>
+        <div id="billing-list"></div>
+      </div>
+
+      <p class="actions"><a href="./" id="sign-out">Sign out</a></p>
     </section>
 
     <p id="error" class="error" hidden></p>
   </main>
+
   <script>
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
@@ -48,9 +142,11 @@
     // restores that session on later visits. It rejects when nobody is signed in.
     FHIR.oauth2.ready()
       .then(function (client) {
-        return client.patient.read();
+        return client.patient.read().then(function (patient) {
+          showPatient(patient);
+          return loadBillingData(client, patient.id);
+        });
       })
-      .then(showPatient)
       .catch(function (error) {
         if (cameBackFromAuth) {
           showError(error);
@@ -64,9 +160,12 @@
     });
 
     function showPatient(patient) {
+      var formattedName = formatName(patient);
+      document.title = formattedName + " | Billing & Payment Record";
+      document.getElementById("page-heading").textContent = formattedName + " — Billing & payment record";
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
-      document.getElementById("name").textContent = formatName(patient);
+      document.getElementById("name").textContent = formattedName;
       document.getElementById("gender").textContent = patient.gender || "Not recorded";
       document.getElementById("birth-date").textContent = patient.birthDate || "Not recorded";
       document.getElementById("age").textContent = formatAge(patient.birthDate);
@@ -109,6 +208,110 @@
       }
       return age + " years";
     }
-  </script>
-</body>
-</html>
+
+    // Requests read-only billing resources (ExplanationOfBenefit, Claim, Coverage)
+    // for the signed-in patient ID; reads totals, codes, dates, coverage, and
+    // provider/org identifiers; shows a loading message, then renders billing
+    // items, a sandbox empty state, or a plain-language error without hiding identity.
+    function loadBillingData(client, patientId) {
+      var statusEl = document.getElementById("billing-status");
+      var errorEl = document.getElementById("billing-error");
+      var listEl = document.getElementById("billing-list");
+
+      errorEl.hidden = true;
+      errorEl.textContent = "";
+      listEl.innerHTML = "";
+      statusEl.hidden = false;
+      statusEl.textContent = "Loading billing and payment records…";
+
+      var id = patientId || client.getPatientId();
+      if (!id) {
+        statusEl.hidden = true;
+        errorEl.hidden = false;
+        errorEl.textContent = "Patient ID was not available from the authorized session.";
+        return Promise.resolve();
+      }
+
+      var query = "patient=" + encodeURIComponent(id);
+
+      return Promise.all([
+        safeSearch(client, "ExplanationOfBenefit?" + query),
+        safeSearch(client, "Claim?" + query),
+        safeSearch(client, "Coverage?" + query)
+      ]).then(function (results) {
+        statusEl.hidden = true;
+
+        var eobRes = results[0];
+        var claimRes = results[1];
+        var covRes = results[2];
+
+        var failed = [eobRes, claimRes, covRes].filter(function (r) { return !r.ok; });
+        var eobs = extractEntries(eobRes.bundle);
+        var claims = extractEntries(claimRes.bundle);
+        var coverages = extractEntries(covRes.bundle);
+
+        if (failed.length === 3 && eobs.length === 0 && claims.length === 0) {
+          errorEl.hidden = false;
+          errorEl.textContent = "Could not load billing or EOB records from the sandbox server. Patient identity remains displayed above.";
+          return;
+        }
+
+        if (failed.length > 0 && eobs.length === 0 && claims.length === 0) {
+          errorEl.hidden = false;
+          errorEl.textContent = "Some billing endpoints were unavailable in this sandbox, and no billing records were returned.";
+          return;
+        }
+
+        var primaryRecords = eobs.length > 0 ? eobs : claims;
+        if (primaryRecords.length === 0) {
+          listEl.innerHTML = '<p class="muted">The sandbox patient has no matching billing or Explanation of Benefit (EOB) records.</p>';
+          return;
+        }
+
+        var planTypeText = formatPlanTypes(coverages);
+        renderBillingRecords(listEl, primaryRecords, eobs.length > 0 ? "EOB" : "Claim", planTypeText);
+      });
+    }
+
+    // Requests a single FHIR read/search path for the active patient and reads
+    // resource entries or reports a non-fatal error so other queries still run.
+    function safeSearch(client, resourcePath) {
+      return client.request(resourcePath, { flat: true })
+        .then(function (items) {
+          return { ok: true, bundle: Array.isArray(items) ? items : [] };
+        })
+        .catch(function (err) {
+          return { ok: false, bundle: [], error: err };
+        });
+    }
+
+    // Reads entry.resource from a FHIR Bundle or returns an array directly;
+    // the user sees a clean list of billing resources without raw bundle wrappers.
+    function extractEntries(data) {
+      if (Array.isArray(data)) {
+        return data;
+      }
+      if (data && Array.isArray(data.entry)) {
+        return data.entry.map(function (e) { return e.resource; }).filter(Boolean);
+      }
+      return [];
+    }
+
+    // Reads Coverage.type and Coverage.class to extract plan type labels;
+    // the user sees the insurance plan type or "Not recorded in sandbox".
+    function formatPlanTypes(coverages) {
+      if (!Array.isArray(coverages) || coverages.length === 0) {
+        return "Not recorded in sandbox";
+      }
+      var labels = [];
+      coverages.forEach(function (cov) {
+        if (cov.type && cov.type.text) {
+          labels.push(cov.type.text);
+        } else if (cov.type && Array.isArray(cov.type.coding) && cov.type.coding[0]) {
+          labels.push(cov.type.coding[0].display || cov.type.coding[0].code);
+        }
+        if (Array.isArray(cov.class)) {
+          cov.class.forEach(function (cls) {
+            if (cls.name || cls.value) {
+              labels.push((cls.name ? cls.name + ": " : "") + (cls.value || ""));
+            }
