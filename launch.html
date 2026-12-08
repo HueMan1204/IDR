@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | SMART Patient App</title>
+  <title>Sign in | Hospital Billing &amp; Payment App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
 </head>
 <body>
   <main>
-    <h1>Starting patient sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
+    <h1>Starting billing sign-in…</h1>
+    <p>You are leaving this page for the SMART FHIR sandbox to sign in and authorize billing data access, then return to your billing view.</p>
     <p id="error"></p>
   </main>
   <script>
@@ -29,13 +29,25 @@
       + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
       + "/fhir";
 
+    // Request read-only access to Patient plus billing/payment FHIR R4 resources
+    // (ExplanationOfBenefit, Claim, Coverage, Account) while keeping existing scopes.
+    var billingScopes = [
+      "launch/patient",
+      "openid",
+      "fhirUser",
+      "patient/Patient.read",
+      "patient/ExplanationOfBenefit.read",
+      "patient/Claim.read",
+      "patient/Coverage.read",
+      "patient/Account.read"
+    ].join(" ");
+
     // authorize() redirects the browser. Code after it does not run
     // unless the sandbox cannot be reached.
     FHIR.oauth2.authorize({
       // Public client. The sandbox does not require a registered secret.
       clientId: "my_web_app",
-      // launch/patient asks the sandbox to pick the patient during sign-in.
-      scope: "launch/patient openid fhirUser patient/Patient.read",
+      scope: billingScopes,
       // Must be this app's index.html. fhir-client turns the relative URL
       // into the full GitHub Pages URL before sending it.
       redirectUri: "index.html",
