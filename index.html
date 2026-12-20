@@ -35,6 +35,7 @@
     .link { color:var(--purple); padding:.5rem; background:transparent }
     :focus-visible { outline:3px solid #145caa; outline-offset:3px; box-shadow:0 0 0 3px white }
     .pill { border-radius:2rem; color:#423692; background:var(--soft); font-size:.9rem; font-weight:650; padding:.28rem .8rem; display:inline-block }
+    .warn { background:#ffe3d3; color:#803413 }
     .muted,small { color:var(--muted); font-size:.95rem }
     #identity { justify-content:flex-start; margin-bottom:1rem; gap:.6rem 1.15rem }
     #provider-bar { margin-bottom:1rem; gap:.75rem }
@@ -43,8 +44,6 @@
     .grid>* { min-width:0 }
     .stack { display:grid; gap:1.2rem; grid-template-columns:minmax(0,1fr) }
     .card,dialog { background:white; border:1px solid var(--line); border-radius:1.4rem; padding:clamp(1rem,2vw,1.65rem); box-shadow:0 3px 10px #28235104 }
-    .dark { background:var(--deep); color:white }
-    .dark small { color:var(--mint) }
     .soft,.selected { background:var(--soft) }
     .switch { display:flex; flex-wrap:wrap; border:1px solid var(--line); background:white; border-radius:2rem; padding:.28rem }
     .switch button { border-radius:2rem; padding-inline:.85rem }
@@ -66,8 +65,6 @@
     .controls select { width:100%; min-width:0; font-weight:400 }
     .chart-note { color:var(--muted); font-size:.95rem }
     @media(max-width:850px) { .controls,.grid { grid-template-columns:minmax(0,1fr) } }
-    @media screen { .folded { display:none!important } }
-    .more { justify-self:start; margin-block:.3rem }
     dialog { width:min(94%,38rem); color:var(--ink); max-height:90dvh }
     dialog::backdrop { background:#19143888 }
     textarea { width:100%; min-height:6rem; resize:vertical }
@@ -146,7 +143,7 @@
   const statusLine = $("status");
   const historyRows = [];
   let fhirClient = null, practitioner = null, patientList = [], patient = null;
-  let category = 2, group = "", active = "", dates = [], failure = "";
+  let category = 2, group = "", active = "", dates = [], failure = "", canWriteAppointments = false;
 
   const element = (tag, text, cls = "") => {
     const n = document.createElement(tag);
@@ -253,10 +250,27 @@
     });
   }
 
+  function detectAppointmentWriteScope(client) {
+    const scopeStr = client?.state?.tokenResponse?.scope || "";
+    const scopes = scopeStr.split(/\s+/).filter(Boolean);
+    if (!scopes.length) return true;
+    return scopes.some(s =>
+      ["*/*.*", "user/*.*", "patient/*.*", "user/Appointment.*", "user/Appointment.write", "patient/Appointment.*", "patient/Appointment.write"].includes(s)
+    );
+  }
+
   async function loadObservations(patientId) {
     historyRows.length = 0;
     failure = "";
-    const rows = await fhirClient.request("Observation?patient=" + encodeURIComponent(patientId) + "&_count=100", { flat: true, pageLimit: 0 });
+    if (!fhirClient) {
+      failure = "FHIR client is not ready.";
+      return;
+    }
+    const ref = String(patientId).startsWith("Patient/") ? String(patientId) : "Patient/" + patientId;
+    const rows = await fhirClient.request(
+      "Observation?patient=" + encodeURIComponent(ref) + "&_count=100",
+      { flat: true, pageLimit: 2 }
+    );
     const seen = new Set();
     for (const r of rows || []) {
       if (r.resourceType !== "Observation" || ["cancelled", "entered-in-error"].includes(r.status)) continue;
@@ -432,6 +446,7 @@
   }
 
   async function fetchAppointments(patientId, practitionerId) {
+    if (!fhirClient) return [];
     const queries = [
       patientId && "Appointment?patient=" + encodeURIComponent("Patient/" + patientId) + "&_count=50",
       practitionerId && "Appointment?actor=" + encodeURIComponent("Practitioner/" + practitionerId) + "&_count=50"
@@ -447,13 +462,13 @@
   }
 
   function openAppointmentsModal() {
-    if (!patient?.id) return;
+    if (!patient?.id || !fhirClient) return;
     const startInput = document.createElement("input");
     startInput.type = "datetime-local";
     startInput.required = true;
     const noteInput = document.createElement("textarea");
     noteInput.placeholder = "Reason for visit…";
-    const feedback = element("p", "", "muted");
+    const feedback = element("p", canWriteAppointments ? "" : "Read-only token: Appointment write scope may be missing.", canWriteAppointments ? "muted" : "pill warn");
     const listWrap = box("stack", element("h3", "Existing appointments"));
     const listBox = box("stack");
     listWrap.append(listBox);
@@ -484,6 +499,11 @@
     }
 
     dialog("Appointments & Booking", body, "Book appointment", () => {
+      if (!canWriteAppointments) {
+        feedback.textContent = "Cannot create Appointment: missing write scope in token.";
+        feedback.className = "pill warn";
+        return false;
+      }
       if (!startInput.value) { feedback.textContent = "Select a date and time."; return false; }
       const s = new Date(startInput.value);
       const payload = {
@@ -498,8 +518,15 @@
         ]
       };
       fhirClient.create(payload).then(
-        created => { feedback.textContent = "Created Appointment/" + (created.id || "ok"); refreshList(); },
-        err => { feedback.textContent = "Write rejected: " + (err?.message || "check permissions"); }
+        created => {
+          feedback.textContent = "Created Appointment/" + (created.id || "ok");
+          feedback.className = "pill";
+          refreshList();
+        },
+        err => {
+          feedback.textContent = "Write rejected: " + (err?.message || "check permissions");
+          feedback.className = "pill warn";
+        }
       );
       return false;
     });
@@ -540,11 +567,13 @@
 
   async function selectPatient(p) {
     patient = p;
+    historyRows.length = 0;
+    failure = "";
     renderIdentity();
     statusLine.hidden = false;
     statusLine.textContent = "Loading observations…";
     try { await loadObservations(patient.id); }
-    catch { failure = "Could not load observations."; }
+    catch { historyRows.length = 0; failure = "Could not load observations."; }
     const init = historyRows.find(r => r.section === 2) || historyRows[0];
     chooseGroup(init?.section ?? 2, init?.group);
     statusLine.hidden = true;
@@ -554,16 +583,24 @@
   async function initApp() {
     try {
       fhirClient = await FHIR.oauth2.ready();
+      canWriteAppointments = detectAppointmentWriteScope(fhirClient);
       if (typeof fhirClient.getFhirUser === "function") {
         try {
           const user = await fhirClient.getFhirUser();
           if (user?.resourceType === "Practitioner") practitioner = user;
         } catch {}
       }
+      $("provider-bar").hidden = false;
       if (practitioner) {
         $("provider-pill").hidden = false;
+        $("provider-pill").className = "pill";
+        $("provider-pill").textContent = "Provider";
         $("provider-info").textContent = "Provider: " + formatName(practitioner) + " (Practitioner/" + practitioner.id + ")";
-        $("provider-bar").hidden = false;
+      } else {
+        $("provider-pill").hidden = false;
+        $("provider-pill").className = "pill warn";
+        $("provider-pill").textContent = "No Practitioner context";
+        $("provider-info").textContent = "Provider session (signed in without Practitioner user)";
       }
       const list = await fhirClient.request("Patient?_count=50", { flat: true, pageLimit: 1 });
       patientList = (list || []).filter(r => r?.resourceType === "Patient");
