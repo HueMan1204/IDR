@@ -1,361 +1,431 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta name="referrer" content="no-referrer">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Patient Care App</title>
+  <title>Provider Dashboard | Patient Care App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 56rem; line-height: 1.45; padding: 0 1rem; color: #202043; background: #f6f6fe; }
-    main { background: #fff; border: 1px solid #dfdff0; border-radius: 1rem; padding: 1.5rem; }
-    section { margin-top: 1.25rem; }
-    h1, h2, h3, p { margin: 0; }
-    h2 { font-size: 1.15rem; margin-bottom: 0.4rem; }
-    ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
-    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-    .controls { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-top: 0.6rem; }
-    button, select, input, textarea { font: inherit; padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid #9393af; background: #fff; color: inherit; }
-    button { background: #5940ce; color: #fff; border: 0; font-weight: 650; cursor: pointer; }
-    button.secondary { background: #efecff; color: #423692; }
-    textarea { width: 100%; min-height: 5rem; }
-    .pill { display: inline-block; padding: 0.2rem 0.65rem; border-radius: 999px; background: #efecff; color: #423692; font-size: 0.9rem; font-weight: 650; }
-    .warn { background: #ffe3d3; color: #803413; }
-    .muted { color: #545476; font-size: 0.95rem; }
-    .error { color: #8a1f1f; font-weight: 600; }
-    .card { border: 1px solid #dfdff0; border-radius: 0.75rem; padding: 0.9rem; margin-top: 0.6rem; background: #fafaff; }
-    .chart-wrap { overflow-x: auto; border: 1px solid #dfdff0; border-radius: 0.75rem; padding: 0.5rem; background: #fff; }
-    svg { width: 100%; min-width: 480px; height: auto; display: block; }
-    #qr { margin-top: 0.75rem; }
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --text: #0f172a;
+      --muted: #475569;
+      --warn-bg: #fef3c7;
+      --warn-border: #f59e0b;
+      --error: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 1.5rem 1rem 3rem;
+      line-height: 1.5;
+    }
+    main { max-width: 64rem; margin: 0 auto; }
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    h1 { font-size: 1.5rem; margin: 0; }
+    h2 { font-size: 1.15rem; margin: 0 0 0.75rem; color: var(--primary); }
+    h3 { font-size: 0.98rem; margin: 0 0 0.4rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+      gap: 1rem;
+    }
+    .search-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: flex-end;
+      margin-bottom: 0.85rem;
+    }
+    .field { display: flex; flex-direction: column; gap: 0.25rem; flex: 1; min-width: 11rem; }
+    label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+    input, select, textarea, button {
+      font: inherit;
+      padding: 0.45rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 0.375rem;
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+    button.secondary:hover { background: #cbd5e1; }
+    ul.clean-list { margin: 0; padding-left: 1.2rem; max-height: 15rem; overflow-y: auto; }
+    ul.clean-list li { margin-bottom: 0.35rem; }
+    .patient-results {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 16rem;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 0.375rem;
+    }
+    .patient-results li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.55rem 0.75rem;
+      border-bottom: 1px solid #e2e8f0;
+      gap: 0.75rem;
+    }
+    .patient-results li:last-child { border-bottom: none; }
+    .dos-badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 0.1rem 0.45rem;
+      border-radius: 0.25rem;
+      margin-right: 0.35rem;
+      font-weight: 600;
+    }
+    .reminder-banner {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 0.4rem;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    textarea { width: 100%; min-height: 4.5rem; margin-top: 0.5rem; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .error { color: var(--error); font-weight: 500; }
+    #qr { display: none; margin-top: 0.75rem; }
+    .chart-wrap { position: relative; height: 18rem; width: 100%; margin-top: 0.75rem; }
   </style>
 </head>
 <body>
   <main>
-    <div class="row">
-      <h1>Patient Care App</h1>
-      <div class="row">
-        <span class="pill" id="provider-badge" hidden>Provider</span>
-        <a href="./" id="sign-out" hidden>Sign out</a>
+    <header class="topbar">
+      <div>
+        <h1>Patient Care App</h1>
+        <span id="provider-badge" class="muted">Provider Portal</span>
       </div>
-    </div>
+      <div id="auth-actions" hidden>
+        <button id="sign-out" type="button" class="secondary">Sign out</button>
+      </div>
+    </header>
 
-    <section id="signed-out">
-      <p class="muted">Sign in with your provider account to monitor patients, view health charts, and book appointments.</p>
-      <ul>
-        <li><a href="./launch.html">Provider sign-in</a></li>
-        <li><a href="./health.html">Health check</a></li>
-      </ul>
+    <!-- Signed-out view -->
+    <section id="signed-out" class="card">
+      <h2>Provider Sign-In Required</h2>
+      <p>Sign in with your Practitioner credentials to search patients, review Dates of Service (DOS) and clinical trends, schedule follow-up appointments, and generate an International Patient Summary (IPS) SMART Health Link.</p>
+      <p>
+        <a href="./launch.html"><button type="button">Sign in as Provider</button></a>
+      </p>
     </section>
 
-    <section id="workspace" hidden>
-      <div class="card">
-        <div class="row">
-          <strong id="provider-info">Provider session</strong>
-          <div class="row">
-            <button type="button" id="qr-btn" class="secondary">Patient QR</button>
+    <!-- Signed-in workspace -->
+    <div id="workspace" hidden>
+      <!-- Patient Search & Picker -->
+      <section class="card">
+        <h2>1. Find & Select Patient</h2>
+        <form id="patient-search-form" class="search-bar">
+          <div class="field">
+            <label for="search-name">Patient Name</label>
+            <input id="search-name" type="text" placeholder="e.g. Smith, Maria...">
           </div>
-        </div>
-        <div class="controls">
-          <input type="search" id="patient-search" placeholder="Search patient by name or ID…">
-          <select id="patient-select" aria-label="Select patient"></select>
-        </div>
-      </div>
-
-      <section>
-        <h2>Patient</h2>
-        <p id="identity"></p>
-        <div id="qr" hidden></div>
-      </section>
-
-      <section>
-        <h2>Health trend chart</h2>
-        <div class="controls">
-          <select id="obs-select" aria-label="Select observation"></select>
-          <span class="muted" id="obs-summary"></span>
-        </div>
-        <div class="chart-wrap" style="margin-top:0.6rem">
-          <svg id="trend-svg" viewBox="0 0 640 210" role="img" aria-label="Observation trend chart"></svg>
-        </div>
-        <ul id="results"></ul>
-      </section>
-
-      <section>
-        <h2>Appointments &amp; Booking</h2>
-        <p class="muted" id="appt-scope-note"></p>
-        <form id="appt-form" class="card">
-          <div class="controls">
-            <label>Start time <input type="datetime-local" id="appt-start" required></label>
-            <label>Duration (min) <input type="number" id="appt-duration" value="30" min="10" max="240" style="width:6rem"></label>
+          <div class="field">
+            <label for="search-age">Age or Range (years)</label>
+            <input id="search-age" type="text" placeholder="e.g. 45 or 30-60">
           </div>
-          <div class="controls">
-            <textarea id="appt-note" placeholder="Visit reason or clinical notes…"></textarea>
-          </div>
-          <div class="controls">
-            <button type="submit" id="appt-submit">Book appointment</button>
-            <span class="muted" id="appt-feedback" role="status"></span>
+          <div>
+            <button type="submit">Search</button>
+            <button id="reset-search" type="button" class="secondary">Reset</button>
           </div>
         </form>
-        <ul id="appointments"></ul>
+        <p id="search-status" class="muted"></p>
+        <ul id="patient-list" class="patient-results"></ul>
       </section>
-    </section>
+
+      <!-- Selected Patient Clinical Dashboard -->
+      <div id="record" hidden>
+        <!-- Next Appointment Reminder Banner -->
+        <div id="next-reminder" class="reminder-banner" hidden>
+          <div>
+            <strong>Upcoming Appointment Reminder:</strong>
+            <span id="next-reminder-text"></span>
+          </div>
+          <button id="download-ics" type="button" class="secondary">Download .ics Reminder</button>
+        </div>
+
+        <!-- Patient Demographics -->
+        <section class="card">
+          <h2>2. Patient Overview</h2>
+          <p id="identity" style="font-size: 1.05rem; font-weight: 600; margin: 0;"></p>
+        </section>
+
+        <!-- Dates of Service (Encounters) & Disease/Clinical Chart -->
+        <div class="grid-2">
+          <section class="card">
+            <h2>Dates of Service (DOS / Encounters)</h2>
+            <p class="muted" style="margin-top:0;">All recorded clinical visits sorted from newest to oldest.</p>
+            <ul id="encounters" class="clean-list"></ul>
+          </section>
+
+          <section class="card">
+            <h2>Clinical & Disease Progression Chart</h2>
+            <div class="field">
+              <label for="metric-select">Select Clinical Metric / Vital Sign</label>
+              <select id="metric-select"></select>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="trend-chart"></canvas>
+            </div>
+            <p id="chart-empty" class="muted" hidden>No numeric observations available to plot for this patient.</p>
+          </section>
+        </div>
+
+        <!-- Clinical Summary Sections with DOS -->
+        <div class="grid-2">
+          <section class="card">
+            <h2>Problems / Conditions</h2>
+            <ul id="problems" class="clean-list"></ul>
+          </section>
+
+          <section class="card">
+            <h2>Allergies & Intolerances</h2>
+            <ul id="allergies" class="clean-list"></ul>
+          </section>
+
+          <section class="card">
+            <h2>Medications</h2>
+            <ul id="medications" class="clean-list"></ul>
+          </section>
+
+          <section class="card">
+            <h2>Immunizations</h2>
+            <ul id="immunizations" class="clean-list"></ul>
+          </section>
+        </div>
+
+        <section class="card">
+          <h2>All Lab & Vital Results (with DOS)</h2>
+          <ul id="results" class="clean-list"></ul>
+        </section>
+
+        <!-- Appointment Scheduling & Follow-up Reminders -->
+        <section class="card">
+          <h2>3. Schedule Follow-up & Reminders</h2>
+          <form id="appointment-form" class="search-bar">
+            <div class="field">
+              <label for="appt-date">Next Appointment Date & Time</label>
+              <input id="appt-date" type="datetime-local" required>
+            </div>
+            <div class="field">
+              <label for="appt-reason">Reason / Clinical Note</label>
+              <input id="appt-reason" type="text" placeholder="e.g. Follow-up lab review, BP check" required>
+            </div>
+            <div class="field" style="max-width: 11rem;">
+              <label for="appt-reminder">Reminder Lead Time</label>
+              <select id="appt-reminder">
+                <option value="24">24 hours before</option>
+                <option value="48">48 hours before</option>
+                <option value="1">1 hour before</option>
+              </select>
+            </div>
+            <div>
+              <button type="submit">Book Appointment</button>
+            </div>
+          </form>
+          <p id="appt-status" class="muted"></p>
+          <h3>Scheduled & Past Appointments</h3>
+          <ul id="appointments-list" class="clean-list"></ul>
+        </section>
+
+        <!-- SMART Health Link & QR Code (IPS) -->
+        <section class="card">
+          <h2>4. Share International Patient Summary (SMART Health Link)</h2>
+          <p class="muted">Encrypts this patient's International Patient Summary (IPS) and hosts it on the public SHL demo server so the patient or Care Team can scan the QR code right away.</p>
+          <p><button id="share" type="button">Create SMART Health Link & QR Code</button></p>
+          <p id="share-status" class="muted"></p>
+          <textarea id="share-link" hidden readonly></textarea>
+          <div id="qr" aria-label="QR code for the SMART Health Link"></div>
+        </section>
+      </div>
+    </div>
 
     <p id="error" class="error" hidden></p>
   </main>
 
   <script>
-    const $ = id => document.getElementById(id);
-    let client = null, practitioner = null, patients = [], currentPatient = null, obsList = [];
-    let canWriteAppt = false;
+    var params = new URLSearchParams(location.search);
+    var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
 
-    const params = new URLSearchParams(location.search);
-    const cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
+    var fhirClient = null;
+    var currentProvider = null;
+    var summary = null;
+    var trendChartInstance = null;
+    var metricSeriesMap = {};
+    var nextUpcomingAppt = null;
 
-    function showError(msg) {
-      const node = $("error");
-      node.hidden = false;
-      node.textContent = msg || "Authentication failed.";
-    }
+    FHIR.oauth2.ready()
+      .then(initProviderApp)
+      .catch(function (error) {
+        if (cameBackFromAuth) showError(error);
+      });
 
-    function formatName(res) {
-      const names = Array.isArray(res?.name) ? res.name : [];
-      const official = names.find(n => n.use === "official") || names[0];
-      if (!official) return "Name not recorded";
-      if (official.text) return official.text;
-      const given = Array.isArray(official.given) ? official.given.join(" ") : "";
-      return (given + " " + (official.family || "")).trim() || "Name not recorded";
-    }
-
-    function formatAge(birthDate) {
-      if (!birthDate) return "age not recorded";
-      const [y, m, d] = birthDate.split("-").map(Number);
-      const now = new Date();
-      let age = now.getFullYear() - y;
-      if (now.getMonth() + 1 < (m || 1) || (now.getMonth() + 1 === (m || 1) && now.getDate() < (d || 1))) age--;
-      return age + " years";
-    }
-
-    function obsLabel(o) {
-      return o.code?.text || o.code?.coding?.[0]?.display || o.code?.coding?.[0]?.code || "Observation";
-    }
-
-    function obsValueText(o) {
-      const q = o.valueQuantity;
-      if (q?.value != null) return q.value + (q.unit ? " " + q.unit : "");
-      if (o.valueString) return o.valueString;
-      if (Array.isArray(o.component) && o.component.length) {
-        return o.component.map(c => (c.code?.coding?.[0]?.display || "Part") + ": " + (c.valueQuantity?.value ?? "")).join(", ");
-      }
-      return "Recorded";
-    }
-
-    function detectWriteScope(fhir) {
-      const scope = fhir?.state?.tokenResponse?.scope || "";
-      const list = scope.split(/\s+/).filter(Boolean);
-      if (!list.length) return true;
-      return list.some(s => ["*/*.*", "user/*.*", "patient/*.*", "user/Appointment.*", "user/Appointment.write", "patient/Appointment.*", "patient/Appointment.write"].includes(s));
-    }
-
-    async function searchResources(type, query) {
-      try {
-        const rows = await client.request(`${type}?${query}`, { flat: true, pageLimit: 2 });
-        return Array.isArray(rows) ? rows.filter(r => r?.resourceType === type) : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function fillPatientSelect(filter = "") {
-      const q = filter.trim().toLowerCase();
-      const filtered = q ? patients.filter(p => (formatName(p) + " " + p.id).toLowerCase().includes(q)) : patients;
-      const sel = $("patient-select");
-      sel.textContent = "";
-      for (const p of filtered) {
-        sel.add(new Option(`${formatName(p)} (${p.id.slice(0, 8)}…)`, p.id, false, p.id === currentPatient?.id));
-      }
-    }
-
-    function renderChart(selectedKey) {
-      const svg = $("trend-svg");
-      svg.textContent = "";
-      const matching = obsList
-        .filter(o => obsLabel(o) === selectedKey && o.valueQuantity?.value != null && o.effectiveDateTime)
-        .map(o => ({ t: Date.parse(o.effectiveDateTime), v: Number(o.valueQuantity.value), u: o.valueQuantity.unit || "", d: o.effectiveDateTime.slice(0, 10) }))
-        .filter(p => Number.isFinite(p.t) && Number.isFinite(p.v))
-        .sort((a, b) => a.t - b.t);
-
-      $("obs-summary").textContent = matching.length ? `${matching.length} numeric readings (${matching[0].u})` : "No numeric series for chart";
-      if (!matching.length) return;
-
-      const minT = matching[0].t, maxT = matching[matching.length - 1].t;
-      const vals = matching.map(p => p.v);
-      const minV = Math.min(...vals), maxV = Math.max(...vals);
-      const x = p => minT === maxT ? 320 : 60 + 520 * (p.t - minT) / (maxT - minT);
-      const y = p => maxV === minV ? 105 : 165 - 125 * (p.v - minV) / (maxV - minV);
-
-      const addEl = (tag, attrs, text) => {
-        const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
-        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-        if (text) el.textContent = text;
-        svg.appendChild(el);
-      };
-
-      addEl("line", { x1: 40, y1: 170, x2: 610, y2: 170, stroke: "#dfdff0", "stroke-width": 2 });
-      if (matching.length > 1) {
-        const pts = matching.map(p => `${x(p)},${y(p)}`).join(" ");
-        addEl("polyline", { fill: "none", stroke: "#5940ce", "stroke-width": 3, points: pts });
-      }
-      for (const p of matching) {
-        const cx = x(p), cy = y(p);
-        addEl("circle", { cx, cy, r: 5, fill: "#aff2de", stroke: "#5940ce", "stroke-width": 2.5 });
-        addEl("text", { x: cx, y: cy - 10, "text-anchor": "middle", "font-size": 12, fill: "#202043" }, String(p.v));
-        addEl("text", { x: cx, y: 192, "text-anchor": "middle", "font-size": 11, fill: "#545476" }, p.d);
-      }
-    }
-
-    async function loadAppointments(patientId) {
-      const list = $("appointments");
-      list.textContent = "";
-      const queries = [`patient=${encodeURIComponent("Patient/" + patientId)}&_count=30`];
-      if (practitioner?.id) queries.push(`actor=${encodeURIComponent("Practitioner/" + practitioner.id)}&_count=30`);
-      const map = new Map();
-      for (const q of queries) {
-        const rows = await searchResources("Appointment", q);
-        for (const r of rows) map.set(r.id || JSON.stringify(r), r);
-      }
-      const items = [...map.values()].sort((a, b) => Date.parse(b.start || 0) - Date.parse(a.start || 0));
-      if (!items.length) {
-        const li = document.createElement("li");
-        li.textContent = "No appointments recorded.";
-        list.appendChild(li);
-        return;
-      }
-      for (const a of items) {
-        const li = document.createElement("li");
-        li.textContent = `${a.start || "TBD"} · [${a.status || "booked"}] ${a.description || "Follow-up visit"}`;
-        list.appendChild(li);
-      }
-    }
-
-    async function selectPatient(p) {
-      currentPatient = p;
-      $("qr").hidden = true;
-      $("identity").textContent = `${formatName(p)} · ${p.gender || "gender not recorded"} · ${p.birthDate || "birth date not recorded"} · ${formatAge(p.birthDate)}`;
-
-      obsList = await searchResources("Observation", `patient=${encodeURIComponent("Patient/" + p.id)}&_count=100`);
-      const ul = $("results");
-      ul.textContent = "";
-      if (!obsList.length) {
-        const li = document.createElement("li");
-        li.textContent = "None recorded";
-        ul.appendChild(li);
-      } else {
-        for (const o of obsList.slice(0, 25)) {
-          const li = document.createElement("li");
-          li.textContent = `${obsLabel(o)}: ${obsValueText(o)}`;
-          ul.appendChild(li);
-        }
-      }
-
-      const keys = [...new Set(obsList.map(obsLabel))];
-      const sel = $("obs-select");
-      sel.textContent = "";
-      for (const k of keys) sel.add(new Option(k, k));
-      renderChart(keys[0] || "");
-      await loadAppointments(p.id);
-    }
-
-    $("patient-search").addEventListener("input", e => fillPatientSelect(e.target.value));
-    $("patient-select").addEventListener("change", e => {
-      const p = patients.find(x => x.id === e.target.value);
-      if (p) selectPatient(p);
-    });
-    $("obs-select").addEventListener("change", e => renderChart(e.target.value));
-    $("qr-btn").addEventListener("click", () => {
-      if (!currentPatient?.id || typeof QRCode !== "function") return;
-      const box = $("qr");
-      box.hidden = false;
-      box.textContent = "";
-      new QRCode(box, { text: currentPatient.id, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
-    });
-
-    $("appt-form").addEventListener("submit", async e => {
-      e.preventDefault();
-      if (!currentPatient?.id) return;
-      if (!canWriteAppt) {
-        $("appt-feedback").textContent = "Token does not include Appointment write scope.";
-        return;
-      }
-      const startVal = $("appt-start").value;
-      if (!startVal) return;
-      const dur = Math.max(10, Number($("appt-duration").value) || 30);
-      const startDate = new Date(startVal);
-      const payload = {
-        resourceType: "Appointment",
-        status: "booked",
-        start: startDate.toISOString(),
-        end: new Date(startDate.getTime() + dur * 60000).toISOString(),
-        description: $("appt-note").value.trim() || "Provider follow-up visit",
-        participant: [
-          { actor: { reference: "Patient/" + currentPatient.id }, status: "accepted" },
-          ...(practitioner?.id ? [{ actor: { reference: "Practitioner/" + practitioner.id }, status: "accepted" }] : [])
-        ]
-      };
-      try {
-        const created = await client.create(payload);
-        $("appt-feedback").textContent = `Booked Appointment/${created.id || "ok"}`;
-        $("appt-note").value = "";
-        await loadAppointments(currentPatient.id);
-      } catch (err) {
-        $("appt-feedback").textContent = err?.message || "Sandbox rejected Appointment create.";
-      }
-    });
-
-    $("sign-out").addEventListener("click", e => {
-      e.preventDefault();
+    document.getElementById("sign-out").addEventListener("click", function () {
       sessionStorage.clear();
-      location.href = "./launch.html";
+      location.href = "./";
     });
 
-    FHIR.oauth2.ready().then(async fhir => {
-      client = fhir;
-      canWriteAppt = detectWriteScope(client);
-      if (typeof client.getFhirUser === "function") {
-        try {
-          const user = await client.getFhirUser();
-          if (user?.resourceType === "Practitioner") practitioner = user;
-        } catch {}
+    document.getElementById("patient-search-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      searchPatients();
+    });
+
+    document.getElementById("reset-search").addEventListener("click", function () {
+      document.getElementById("search-name").value = "";
+      document.getElementById("search-age").value = "";
+      searchPatients();
+    });
+
+    document.getElementById("metric-select").addEventListener("change", function (event) {
+      renderTrendChart(event.target.value);
+    });
+
+    document.getElementById("appointment-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      scheduleAppointment();
+    });
+
+    document.getElementById("download-ics").addEventListener("click", function () {
+      if (nextUpcomingAppt && summary) downloadIcsReminder(nextUpcomingAppt, summary.patient);
+    });
+
+    document.getElementById("share").addEventListener("click", function () {
+      if (!summary) return;
+      createHealthLink(summary).catch(function (error) {
+        document.getElementById("share-status").textContent = error.message || String(error);
+      });
+    });
+
+    // 1. Initialize provider workspace after SMART login
+    async function initProviderApp(client) {
+      fhirClient = client;
+      document.getElementById("signed-out").hidden = true;
+      document.getElementById("workspace").hidden = false;
+      document.getElementById("auth-actions").hidden = false;
+
+      // Read signed-in Practitioner identity if available
+      try {
+        if (client.user && client.user.fhirUser) {
+          currentProvider = await client.request(client.user.fhirUser);
+          document.getElementById("provider-badge").textContent =
+            "Signed in as: " + formatName(currentProvider) + " (" + currentProvider.resourceType + ")";
+        }
+      } catch (e) {
+        document.getElementById("provider-badge").textContent = "Signed in (Provider Sandbox)";
       }
 
-      $("signed-out").hidden = true;
-      $("workspace").hidden = false;
-      $("sign-out").hidden = false;
-      $("provider-badge").hidden = false;
-      $("provider-badge").textContent = practitioner ? "Provider" : "No Practitioner";
-      $("provider-badge").className = practitioner ? "pill" : "pill warn";
-      $("provider-info").textContent = practitioner
-        ? `${formatName(practitioner)} (Practitioner/${practitioner.id})`
-        : "Signed in without Practitioner context";
-      $("appt-scope-note").textContent = canWriteAppt
-        ? "Write scope detected: appointments can be created in supported sandboxes."
-        : "Read-only session: Appointment write scope missing.";
-      $("appt-submit").disabled = !canWriteAppt;
+      // Load initial patient directory
+      await searchPatients();
 
-      patients = await searchResources("Patient", "_count=50");
-      const preferredId = sessionStorage.getItem("pca_preferred_patient_id");
-      if (preferredId) sessionStorage.removeItem("pca_preferred_patient_id");
+      // If launched with an EHR patient context already selected, load that patient immediately
+      if (client.patient && client.patient.id) {
+        selectPatient(client.patient.id);
+      }
+    }
 
-      const initial =
-        (preferredId && patients.find(p => p.id === preferredId)) ||
-        (client.patient?.id && (patients.find(p => p.id === client.patient.id) || await client.patient.read().catch(() => null))) ||
-        patients[0];
+    // 2. Search patients by Name and/or Age (supports exact age like "45" or range like "30-50")
+    async function searchPatients() {
+      if (!fhirClient) return;
+      var nameQuery = document.getElementById("search-name").value.trim();
+      var ageQuery = document.getElementById("search-age").value.trim();
+      var statusNode = document.getElementById("search-status");
+      statusNode.textContent = "Searching patients…";
 
-      if (!initial) throw new Error("No patient records available.");
-      fillPatientSelect();
-      await selectPatient(initial);
-    }).catch(err => {
-      if (cameBackFromAuth) showError(err?.message || String(err));
-    });
-  </script>
-</body>
-</html>
+      var queryParts = ["_count=50"];
+      if (nameQuery) {
+        queryParts.push("name=" + encodeURIComponent(nameQuery));
+      }
+
+      var ageFilter = parseAgeFilter(ageQuery);
+      if (ageFilter) {
+        // Convert age range to FHIR birthDate bounds
+        var today = new Date();
+        var maxBirthYear = today.getFullYear() - ageFilter.min;
+        var minBirthYear = today.getFullYear() - ageFilter.max - 1;
+        var mmdd = String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+        queryParts.push("birthdate=le" + maxBirthYear + "-" + mmdd);
+        queryParts.push("birthdate=ge" + minBirthYear + "-" + mmdd);
+      }
+
+      try {
+        var bundle = await fhirClient.request("Patient?" + queryParts.join("&"));
+        var patients = ((bundle && bundle.entry) || [])
+          .map(function (e) { return e.resource; })
+          .filter(Boolean);
+
+        // Client-side exact age refinement to guarantee accurate age filtering
+        if (ageFilter) {
+          patients = patients.filter(function (p) {
+            var age = calculateAgeNumber(p.birthDate);
+            return age !== null && age >= ageFilter.min && age <= ageFilter.max;
+          });
+        }
+
+        renderPatientList(patients);
+        statusNode.textContent = "Showing " + patients.length + " patient(s).";
+      } catch (error) {
+        statusNode.textContent = "Search failed: " + (error.message || String(error));
+      }
+    }
+
+    function parseAgeFilter(input) {
+      if (!input) return null;
+      var rangeMatch = input.match(/^(\d+)\s*-\s*(\d+)$/);
+      if (rangeMatch) {
+        var a = Number(rangeMatch[1]);
+        var b = Number(rangeMatch[2]);
+        return { min: Math.min(a, b), max: Math.max(a, b) };
+      }
+      var exactMatch = input.match(/^(\d+)$/);
+      if (exactMatch) {
+        var age = Number(exactMatch[1]);
+        return { min: age, max: age };
+      }
+      return null;
+    }
+
+    function renderPatientList(patients) {
+      var list = document.getElementById("patient-list
