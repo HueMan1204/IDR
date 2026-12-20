@@ -1,17 +1,11 @@
 <!doctype html>
 <html lang="en">
 <head>
-        <meta charset="utf-8"/>
-        <link rel="icon" href="/logo.png"/>
-        <meta name="viewport" content="width=device-width,initial-scale=1"/>
-        <meta name="theme-color" content="#000000"/>
-        <link rel="apple-touch-icon" href="/logo.png"/>
-        <link href="/vendor/bootstrap-3.3.6/css/bootstrap.min.css" rel="stylesheet">
-        <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css" rel="stylesheet">
-        <title>SMART Launcher</title>
-        <script src="/env.js"></script>
-        <script defer="defer" src="/static/js/main.a58b2936.js"></script>
-        <link href="/static/css/main.f30563f1.css" rel="stylesheet">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Provider Sign in | Patient Care App</title>
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -111,8 +105,6 @@
 
         if (launchParam) {
           scopes.unshift("launch");
-        } else {
-          scopes.push("launch/patient", "launch/encounter");
         }
 
         const config = {
@@ -137,6 +129,11 @@
       }
 
       async function startAuth() {
+        if (typeof window.FHIR === "undefined" || !window.FHIR?.oauth2?.authorize) {
+          showFailure(new Error("FHIR client library failed to load."));
+          return;
+        }
+
         errorEl.hidden = true;
         errorEl.textContent = "";
         titleEl.textContent = "Starting provider sign-in…";
