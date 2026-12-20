@@ -4,7 +4,7 @@
   <meta name="referrer" content="no-referrer">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CareCompare</title>
+  <title>Patient Care App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"
     integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
@@ -15,7 +15,7 @@
     body { background:#f6f6fe; color:var(--ink); font:1rem/1.5 system-ui,sans-serif; margin:0; overflow-wrap:anywhere }
     header { background:white; border-bottom:1px solid var(--line) }
     .wrap, main { width:min(1180px,93%); margin:auto }
-    .bar,.row,nav,.brand { display:flex; gap:1rem; align-items:center; flex-wrap:wrap }
+    .bar,.row,.brand { display:flex; gap:1rem; align-items:center; flex-wrap:wrap }
     .bar,.row { justify-content:space-between }
     .bar { min-height:80px; padding:.65rem 0 }
     .brand { font-size:1.45rem; font-weight:800; letter-spacing:-.04em; gap:.55rem }
@@ -24,1679 +24,573 @@
     main { padding:1.5rem 0 4rem }
     h1,h2,h3,p { margin:0 }
     h1 { font-size:clamp(1.65rem,3vw,2.25rem); letter-spacing:-.035em; line-height:1.2 }
-    h2 { font-size:1.4rem }
-    h3 { font-size:1.12rem }
+    h2 { font-size:1.35rem }
+    h3 { font-size:1.1rem }
     a,button,summary { color:var(--purple); cursor:pointer; font-weight:650 }
     input,textarea,select,button { font:inherit; max-width:100%; color:inherit; accent-color:var(--purple) }
     button,select,textarea,input[type=search],input[type=datetime-local] { border-radius:.65rem; border:1px solid #9393af; padding:.65rem 1rem; background:white }
     button { background:var(--purple); color:white; border:0; min-height:44px; font-weight:650 }
     button:hover { box-shadow:inset 0 0 0 2px currentColor }
     button:disabled { background:#e3e2ef; color:#595872; cursor:default }
-    .link,nav button { color:var(--purple); padding:.5rem; background:transparent }
-    nav button { color:var(--muted); border-radius:0; border-bottom:4px solid transparent }
-    nav [aria-current=page] { border-color:var(--purple); color:var(--purple) }
+    .link { color:var(--purple); padding:.5rem; background:transparent }
     :focus-visible { outline:3px solid #145caa; outline-offset:3px; box-shadow:0 0 0 3px white }
-    .pill,#count { border-radius:2rem; color:#423692; background:var(--soft); font-size:.9rem; font-weight:650; padding:.28rem .8rem; display:inline-block }
-    #count,.priority { background:#ffe3d3; color:#803413 }
-    .mint,.dark button { background:var(--mint); color:#103d40 }
-    .muted,small { color:var(--muted); font-size:1rem }
+    .pill { border-radius:2rem; color:#423692; background:var(--soft); font-size:.9rem; font-weight:650; padding:.28rem .8rem; display:inline-block }
+    .muted,small { color:var(--muted); font-size:.95rem }
     #identity { justify-content:flex-start; margin-bottom:1rem; gap:.6rem 1.15rem }
-    #provider-bar { margin-bottom:1rem; gap:.65rem }
+    #provider-bar { margin-bottom:1rem; gap:.75rem }
     #provider-bar .row { justify-content:flex-start; gap:.6rem }
     .grid { display:grid; grid-template-columns:minmax(0,2fr) minmax(300px,1fr); gap:1.25rem; align-items:start }
     .grid>* { min-width:0 }
-    .grid>.dark { align-self:stretch }
-    .dark .words { font-size:1.17rem }
-    .dark.stack { gap:1rem }
-    .graph text { font-weight:500 }
-    .graph .axis { fill:var(--muted) }
-    .graph .dot:focus-visible { outline:none }
-    .graph .dot:focus-visible circle { stroke:#093577 }
-    .switch button { padding-inline:.85rem }
-    .card select { font-weight:700 }
-    .selected th button::before { content:"● "; color:var(--purple) }
-    #report .row { justify-content:flex-start }
-    #review>.row { justify-content:flex-end }
-    #review>.row #back { margin-right:auto }
     .stack { display:grid; gap:1.2rem; grid-template-columns:minmax(0,1fr) }
     .card,dialog { background:white; border:1px solid var(--line); border-radius:1.4rem; padding:clamp(1rem,2vw,1.65rem); box-shadow:0 3px 10px #28235104 }
-    .dark { background:var(--deep); color:white; align-content:space-between }
+    .dark { background:var(--deep); color:white }
     .dark small { color:var(--mint) }
-    .dark .link { background:transparent; color:white }
     .soft,.selected { background:var(--soft) }
     .switch { display:flex; flex-wrap:wrap; border:1px solid var(--line); background:white; border-radius:2rem; padding:.28rem }
-    .switch button { border-radius:2rem }
+    .switch button { border-radius:2rem; padding-inline:.85rem }
     .switch [aria-pressed=false] { background:white; color:var(--muted) }
     .scroll { overflow:auto; max-width:100% }
     table { border-collapse:collapse; width:100%; text-align:left }
     th,td { padding:.75rem; border-bottom:1px solid var(--line); vertical-align:top; min-width:10rem }
     th:first-child { min-width:12rem }
-    th button { color:var(--ink); text-align:left }
+    th button { color:var(--ink); text-align:left; background:transparent; padding:0; min-height:0 }
     .selected th button { color:var(--purple); text-decoration:underline }
     .reading + .reading { border-top:1px dashed #aba9cc; margin-top:.5rem; padding-top:.5rem }
     .reading small { display:block; font-size:.9rem }
     .graph { width:100%; min-width:530px; display:block }
-    .graph text { fill:var(--ink); font-size:15px }
+    .graph text { fill:var(--ink); font-size:15px; font-weight:500 }
     .graph .dot:focus circle,.graph .dot[role=button]:hover circle { fill:var(--mint); stroke-width:5 }
     .graph .dot[role=button] { cursor:pointer }
     .controls { display:grid; gap:1rem; grid-template-columns:1fr 1.25fr auto; align-items:end }
     .controls label { display:grid; min-width:0; font-weight:650; padding:0 }
     .controls select { width:100%; min-width:0; font-weight:400 }
-    .bulk { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center }
-    .bulk button { padding:.4rem .75rem; background:var(--soft); color:var(--purple) }
     .chart-note { color:var(--muted); font-size:.95rem }
-    #report .question-graph { color:var(--ink); min-width:0; padding:1rem }
-    #report .question-graph small { color:var(--muted) }
-    #report .graph { min-width:0; max-width:780px; margin:auto }
-    @media screen and (max-width:700px) { #report .graph { min-width:530px } }
-    @media(max-width:850px) { .controls { grid-template-columns:minmax(0,1fr) } }
-    @media print { .graph { break-inside:avoid } .scroll { overflow:visible } }
+    @media(max-width:850px) { .controls,.grid { grid-template-columns:minmax(0,1fr) } }
     @media screen { .folded { display:none!important } }
     .more { justify-self:start; margin-block:.3rem }
-    .dark .more { color:var(--mint) }
-    @media print { .more { display:none!important } }
-    .words { white-space:pre-wrap; font-size:1.14rem; font-weight:650 }
-    label { display:flex; gap:.65rem; align-items:baseline; padding:.45rem 0; cursor:pointer }
-    input[type=checkbox] { flex:none; width:1.15rem; height:1.15rem; margin:0 }
-    fieldset { border:0; border-bottom:1px solid var(--line); padding:.5rem 0 1rem; margin:0; min-width:0 }
-    legend { font-size:1.2rem; font-weight:700 }
-    details { padding:.5rem 0 }
-    details>*+* { margin-top:.6rem }
     dialog { width:min(94%,38rem); color:var(--ink); max-height:90dvh }
     dialog::backdrop { background:#19143888 }
-    textarea { width:100%; min-height:8rem; resize:vertical }
-    #qr svg,#patient-qr svg { display:block; margin:auto; width:min(100%,350px); height:auto }
-    #review { margin-top:1.3rem }
-    #report:empty { display:none }
-    @media(max-width:850px) {
-      .grid { grid-template-columns:minmax(0,1fr) }
-      nav { order:3; width:100%; gap:.25rem; justify-content:space-between }
-      nav button { padding:.35rem; flex:1; min-width:5rem }
-      .row,.bar { gap:.6rem }
-      .brand { font-size:1.2rem }
-      #avatar { width:38px;height:38px }
-    }
-    @media(max-width:420px) {
-      .switch { width:100%; border-radius:1rem }
-      .switch button { flex:1; padding:.4rem }
-      .card { padding:.85rem }
-      #account { margin-left:auto }
-    }
-    @media(prefers-reduced-motion:reduce) { * { scroll-behavior:auto!important; transition:none!important } }
-    @media print {
-      body, .dark { background:white; color:black }
-      body>*:not(main), main>*:not(#review), #review>*:not(#report) { display:none!important }
-      main,#review,.scroll { width:100%; overflow:visible; margin:0; padding:0 }
-      .stack { display:block }
-      .card { box-shadow:none; padding:.6rem; margin-bottom:1rem; border-radius:0 }
-      .dark small,small,.pill { color:black }
-      th,td,th:first-child { min-width:0; padding:.35rem; font-size:10pt }
-      table { table-layout:fixed }
-      tr,.dark { break-inside:avoid }
-      h2,h3 { break-after:avoid }
-    }
+    textarea { width:100%; min-height:6rem; resize:vertical }
+    #patient-qr svg { display:block; margin:auto; width:min(100%,300px); height:auto }
   </style>
 </head>
 <body>
 <header><div class="bar wrap">
-  <div class="brand"><svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="12" fill="#5940ce"/><path d="M4 21H12L17 10L24 32L29 19H38" stroke="white" stroke-width="3" stroke-linejoin="round" fill="none"/></svg>CareCompare</div>
-  <nav id="nav" hidden aria-label="Visit preparation">
-    <button>Compare</button><button>My questions <span id="count">0</span></button><button>Visit summary</button>
-  </nav>
-  <div id="account" class="row" hidden><span id="avatar"></span><button class="link" id="sign-out">Sign out</button></div>
-  <span class="pill" id="provider" hidden>Read-only provider view</span>
+  <div class="brand">
+    <svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="12" fill="#5940ce"/><path d="M4 21H12L17 10L24 32L29 19H38" stroke="white" stroke-width="3" stroke-linejoin="round" fill="none"/></svg>
+    Patient Care App
+  </div>
+  <div id="account" class="row" hidden>
+    <span id="avatar"></span>
+    <span class="pill" id="provider-pill" hidden>Provider</span>
+    <button type="button" class="link" id="sign-out">Sign out</button>
+  </div>
 </div></header>
+
 <main>
-  <div id="provider-bar" class="card stack" hidden>
+  <section id="provider-bar" class="card stack" hidden>
     <div class="row">
       <strong id="provider-info">Provider session</strong>
       <div class="row">
         <button type="button" id="patient-qr-btn" class="link">Patient QR</button>
-        <button type="button" id="book-btn">Book appointment</button>
+        <button type="button" id="book-btn">Appointments &amp; Booking</button>
       </div>
     </div>
     <div class="row">
       <input type="search" id="patient-search" placeholder="Search patient by name or ID…" aria-label="Search patient">
       <select id="patient-select" aria-label="Select patient"></select>
     </div>
-  </div>
-  <div id="identity" class="row" hidden></div>
-  <p id="status" role="status">Loading your record…</p>
-  <button type="button" id="retry" hidden>Try again</button>
-  <div id="signed-out" class="row" hidden><a href="./launch.html">Sign in</a><a href="./health.html">Health check</a></div>
-  <div id="screen" class="stack"></div>
-  <section id="review" class="stack" hidden>
-    <div class="row"><button id="back" class="link">← Edit selection</button><button id="print">Print summary</button></div>
-    <div id="report" class="stack"></div>
-    <div class="card stack" id="sharing">
-      <h2>Share after reviewing</h2>
-      <p><strong>Synthetic data only.</strong> Create QR code sends the encrypted selection to the third-party vaxx.link demo service. Anyone with the code or link can read it. Closing this page or editing the selection does not revoke existing links.</p>
-      <label><input id="confirm" type="checkbox">I reviewed this selection and want to share it.</label>
-      <button id="create" disabled>Create QR code</button>
-      <p role="status" id="feedback"></p>
-      <div id="shared" class="stack" hidden><div id="qr"></div>
-        <a id="viewer" target="_blank" rel="noopener noreferrer">Open shared summary</a>
-        <a id="external" target="_blank" rel="noopener noreferrer">Open original SMART Health Card Viewer for PDF (display may differ)</a>
-      </div>
-    </div>
   </section>
+
+  <div id="identity" class="row" hidden></div>
+  <p id="status" role="status">Loading provider session…</p>
+  <div id="signed-out" class="row" hidden>
+    <a href="./launch.html">Sign in</a>
+    <a href="./health.html">Health check</a>
+  </div>
+  <div id="screen" class="stack"></div>
 </main>
+
 <dialog id="modal" aria-labelledby="dialogTitle"><form id="form" class="stack"></form></dialog>
+
 <script>
-    const codes = {
-      height: "8302-2", panel: "85354-9", systolic: "8480-6",
-      diastolic: "8462-4", hdl: "2085-9", ldl: "13457-7",
-      alternatePanel: "55284-4", directLdl: "18262-6"
-    };
-    const missing = "Not recorded";
-    const statusLine = document.getElementById("status");
-    const $ = id => document.getElementById(id);
-    const screenRoot = $("screen");
-    const historyRows = [];
-    let byDate = false;
-    let fhirClient = null, practitioner = null, patientList = [];
-    let patient, questions = [], page = 0, category = 2, group, active, dates = [], exact;
-    let reviewed, failure = "", busy = false;
-    const chosen = new Set(), included = new Set(), omitted = new Set();
+  const missing = "Not recorded";
+  const sections = ["Vital signs", "Body measurements", "Laboratory results", "Other health information"];
+  const catalog = [
+    [0, "", "85354-9 Blood pressure", "55284-4 Blood pressure", "8480-6 Systolic blood pressure",
+      "8462-4 Diastolic blood pressure", "8867-4 Heart rate", "9279-1 Respiratory rate",
+      "8310-5 Temperature", "8331-1 Oral temperature", "2708-6 Oxygen saturation", "59408-5 Oxygen saturation"],
+    [1, "", "8302-2 Height", "29463-7 Weight", "3141-9 Weight", "39156-5 Body mass index (BMI)",
+      "9843-4 Head circumference", "8280-0 Waist circumference"],
+    [2, "Cholesterol and lipids", "2093-3 Total cholesterol", "2085-9 HDL", "13457-7 LDL (calculated)",
+      "18262-6 LDL (direct)", "2089-1 LDL", "2571-8 Triglycerides"],
+    [2, "Blood sugar", "2345-7 Glucose", "2339-0 Blood glucose", "4548-4 HbA1c", "1558-6 Fasting glucose"],
+    [2, "Complete blood count", "6690-2 White blood cells", "789-8 Red blood cells", "718-7 Hemoglobin",
+      "4544-3 Hematocrit", "777-3 Platelets"],
+    [2, "Kidney function", "2160-0 Creatinine", "3094-0 Blood urea nitrogen", "33914-3 eGFR", "98979-8 eGFR"],
+    [2, "Liver function", "1742-6 ALT", "1920-8 AST", "1975-2 Total bilirubin", "6768-6 Alkaline phosphatase", "1751-7 Albumin"],
+    [2, "Electrolytes", "2951-2 Sodium", "2823-3 Potassium", "2075-0 Chloride", "2028-9 Total carbon dioxide", "17861-6 Calcium"],
+    [3, "Lifestyle", "72166-2 Smoking status"],
+    [3, "Screenings", "72514-3 Pain score", "72106-8 Cognitive screening (MMSE)", "44261-6 Depression screening (PHQ-9)"]
+  ];
+  const tests = new Map();
+  for (const [section, group, ...entries] of catalog) {
+    for (const entry of entries) {
+      const [code, ...words] = entry.split(" ");
+      tests.set(code, { section, group, name: words.join(" "), order: tests.size });
+    }
+  }
 
-    function formatName(resource) {
-      const names = Array.isArray(resource?.name) ? resource.name : [];
-      let fallback = "";
-      for (const name of names) {
-        const given = Array.isArray(name?.given) ? name.given.join(" ") : "";
-        const label = name?.text?.trim() || (given + " " + (name?.family || "")).trim();
-        if (label && name.use === "official") return label;
-        fallback ||= label;
+  const $ = id => document.getElementById(id);
+  const screenRoot = $("screen");
+  const statusLine = $("status");
+  const historyRows = [];
+  let fhirClient = null, practitioner = null, patientList = [], patient = null;
+  let category = 2, group = "", active = "", dates = [], failure = "";
+
+  const element = (tag, text, cls = "") => {
+    const n = document.createElement(tag);
+    n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  };
+  const box = (cls, ...nodes) => {
+    const d = element("div", "", cls);
+    d.append(...nodes);
+    return d;
+  };
+  const button = (text, fn, cls = "") => {
+    const b = element("button", text, cls);
+    b.type = "button";
+    b.onclick = fn;
+    return b;
+  };
+  const check = (text, checked, onChange) => {
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = checked;
+    input.onchange = () => onChange(input.checked);
+    const lbl = document.createElement("label");
+    lbl.append(input, text);
+    return lbl;
+  };
+
+  function formatName(res) {
+    const names = Array.isArray(res?.name) ? res.name : [];
+    let fallback = "";
+    for (const n of names) {
+      const given = Array.isArray(n?.given) ? n.given.join(" ") : "";
+      const txt = n?.text?.trim() || (given + " " + (n?.family || "")).trim();
+      if (txt && n.use === "official") return txt;
+      fallback ||= txt;
+    }
+    return fallback || missing;
+  }
+
+  function formatAge(birth) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(birth || "")) return missing;
+    const [y, m, d] = birth.split("-").map(Number);
+    const now = new Date();
+    let age = now.getFullYear() - y;
+    if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age--;
+    return age < 0 ? missing : age + " yrs";
+  }
+
+  function formatDate(val) {
+    if (!val) return "";
+    const day = val.split("T")[0];
+    if (day.length !== 10 || isNaN(Date.parse(day))) return day;
+    return new Date(day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  }
+
+  const unit = q => (q?.unit || q?.code) === "mm[Hg]" ? "mmHg" : (q?.unit || q?.code || "");
+  const label = concept => concept?.text || concept?.coding?.[0]?.display || concept?.coding?.[0]?.code || "";
+  const displayNum = v => typeof v === "number" ? String(Number(v.toFixed(2))) : String(v ?? "");
+
+  function resultText(item) {
+    const q = item.valueQuantity;
+    if (q?.value != null) return ((q.comparator || "") + displayNum(q.value) + " " + unit(q)).trim();
+    if (item.valueBoolean != null) return item.valueBoolean ? "Yes" : "No";
+    if (item.valueCodeableConcept) return label(item.valueCodeableConcept);
+    return item.valueString ?? item.valueInteger ?? item.valueDateTime ?? label(item.dataAbsentReason) ?? missing;
+  }
+
+  function classify(row) {
+    for (const c of row.code?.coding || []) {
+      if ((!c.system || c.system === "http://loinc.org") && tests.has(c.code)) {
+        const t = tests.get(c.code);
+        return { ...t, key: t.name === "Blood pressure" ? "pressure" : c.code };
       }
-      return fallback || missing;
     }
+    const cats = (row.category || []).flatMap(cat => (cat.coding || []).map(c => c.code));
+    const sec = cats.includes("laboratory") ? 2 : cats.includes("vital-signs") ? 0 : 3;
+    const grp = sec === 2 ? "Other laboratory tests" : sec === 3 ? "Other observations" : "";
+    const c = row.code?.coding?.[0];
+    return { section: sec, group: grp, name: label(row.code) || "Observation", key: c?.code || label(row.code) || String(Math.random()), order: Infinity };
+  }
 
-    function formatAge(birth) {
-      if (!/^\d{4}-\d\d-\d\d$/.test(birth)) return missing;
-      const [year, month, day] = birth.split("-").map(Number);
-      const now = new Date();
-      let age = now.getFullYear() - year;
-      const currentMonth = now.getMonth() + 1;
-      if (currentMonth < month || (currentMonth === month && now.getDate() < day)) age--;
-      return age < 0 ? missing : age + (age === 1 ? " year" : " years");
-    }
+  function timing(row) {
+    const raw = row.effectiveDateTime || row.effectiveInstant || row.effectivePeriod?.start || row.issued || "";
+    const day = raw.split("T")[0];
+    const stamp = /^\d{4}-\d\d-\d\d$/.test(day) ? Date.parse(raw) : NaN;
+    return { day, stamp };
+  }
 
-    function formatDate(value) {
-      if (!value) return "";
-      const day = value.split("T")[0];
-      if (day.length !== 10 || isNaN(Date.parse(day))) return day;
-      return new Date(day).toLocaleDateString("en-US", {
-        month: "short", day: "numeric", year: "numeric", timeZone: "UTC"
-      });
-    }
-
-    function resultCode(item) {
-      for (const coding of item.code?.coding || []) {
-        if ((!coding.system || coding.system === "http://loinc.org") &&
-            Object.values(codes).includes(coding.code)) return coding.code;
-      }
-    }
-
-    function label(concept) {
-      const coding = concept?.coding?.[0];
-      return concept?.text || coding?.display || coding?.code || "";
-    }
-
-    function resultText(item) {
-      const q = item.valueQuantity;
-      if (q?.value != null) return ((q.comparator || "") + displayNumber(q.value) + " " + unit(q)).trim();
-      if (item.valueBoolean != null) return item.valueBoolean ? "Yes" : "No";
-      if (item.valueCodeableConcept) return label(item.valueCodeableConcept);
-      if (item.valueRange) {
-        const { low, high } = item.valueRange;
-        return [resultText({ valueQuantity: low }), resultText({ valueQuantity: high })].join(" – ");
-      }
-      if (item.valueRatio) {
-        const { numerator, denominator } = item.valueRatio;
-        return resultText({ valueQuantity: numerator }) + " / " + resultText({ valueQuantity: denominator });
-      }
-      if (item.valuePeriod) return [item.valuePeriod.start, item.valuePeriod.end].filter(Boolean).join(" – ");
-      if (item.valueSampledData) return item.valueSampledData.data || "Sampled data";
-      return item.valueString ?? item.valueInteger ?? item.valueTime ?? item.valueDateTime ??
-        (label(item.dataAbsentReason) || (item.component?.length ? "" : missing));
-    }
-
-    const sections = ["Vital signs", "Body measurements", "Laboratory results", "Other health information"];
-    const catalog = [
-      [0, "", "85354-9 Blood pressure", "55284-4 Blood pressure", "8480-6 Systolic blood pressure",
-        "8462-4 Diastolic blood pressure", "8867-4 Heart rate", "9279-1 Respiratory rate",
-        "8310-5 Temperature", "8331-1 Oral temperature", "2708-6 Oxygen saturation", "59408-5 Oxygen saturation"],
-      [1, "", "8302-2 Height", "29463-7 Weight", "3141-9 Weight", "39156-5 Body mass index (BMI)",
-        "9843-4 Head circumference", "8280-0 Waist circumference"],
-      [2, "Cholesterol and lipids", "2093-3 Total cholesterol", "2085-9 HDL", "13457-7 LDL (calculated)",
-        "18262-6 LDL (direct)", "2089-1 LDL", "2571-8 Triglycerides"],
-      [2, "Blood sugar", "2345-7 Glucose", "2339-0 Blood glucose", "4548-4 HbA1c", "1558-6 Fasting glucose"],
-      [2, "Complete blood count", "6690-2 White blood cells", "789-8 Red blood cells", "718-7 Hemoglobin",
-        "4544-3 Hematocrit", "777-3 Platelets", "21000-5 Red cell distribution width", "788-0 Red cell distribution width",
-        "786-4 MCHC", "787-2 MCV", "785-6 MCH", "32623-1 Mean platelet volume", "32207-3 Platelet distribution width"],
-      [2, "Kidney function", "2160-0 Creatinine", "3094-0 Blood urea nitrogen", "33914-3 eGFR", "98979-8 eGFR"],
-      [2, "Liver function", "1742-6 ALT", "1920-8 AST", "1975-2 Total bilirubin", "6768-6 Alkaline phosphatase", "1751-7 Albumin"],
-      [2, "Electrolytes", "2951-2 Sodium", "2823-3 Potassium", "2075-0 Chloride", "2028-9 Total carbon dioxide", "17861-6 Calcium"],
-      [3, "Lifestyle", "72166-2 Smoking status"],
-      [3, "Screenings and assessments", "72514-3 Pain score", "72106-8 Cognitive screening (MMSE)", "44261-6 Depression screening (PHQ-9)"]
-    ];
-    const tests = new Map();
-    for (const [section, group, ...entries] of catalog) {
-      for (const entry of entries) {
-        const [code, ...words] = entry.split(" ");
-        tests.set(code, { section, group, name: words.join(" "), order: tests.size });
-      }
-    }
-
-    function classify(row) {
-      for (const c of row.code?.coding || []) {
-        if ((!c.system || c.system === "http://loinc.org") && tests.has(c.code)) {
-          const test = tests.get(c.code);
-          return { ...test, key: test.name === "Blood pressure" ? "pressure" : c.code };
-        }
-      }
-      const categories = [];
-      for (const cat of row.category || []) {
-        for (const c of cat.coding || []) categories.push(c.code);
-      }
-      const section = categories.includes("laboratory") ? 2 : categories.includes("vital-signs") ? 0 : 3;
-      const group = section === 2 ? "Other laboratory tests" : section === 3 ? "Other observations" : "";
-      const name = label(row.code) || "Unnamed observation";
-      const c = row.code?.coding?.[0];
-      return { section, group, name, key: JSON.stringify([section, c?.system, c?.code || name]), order: Infinity };
-    }
-
-    function displayNumber(value) {
-      return typeof value === "number" && Math.abs(value) >= 1 ? String(Number(value.toFixed(2))) :
-        typeof value === "number" ? String(Number(value.toPrecision(4))) : String(value);
-    }
-    function element(tag, text, style) {
-      const node = document.createElement(tag);
-      node.textContent = text;
-      if (style) node.className = style;
-      return node;
-    }
-    function unit(quantity) {
-      const label = quantity?.unit || quantity?.code || "";
-      return label === "mm[Hg]" ? "mmHg" : label;
-    }
-
-    function box(style, ...nodes) {
-      const node = element("div", "", style);
-      node.append(...nodes);
-      return node;
-    }
-
-    function button(text, action, style = "") {
-      const b = element("button", text, style);
-      b.type = "button";
-      b.onclick = action;
-      return b;
-    }
-
-    function check(text, selected, change) {
-      const input = element("input", "");
-      input.type = "checkbox";
-      input.checked = selected;
-      input.onchange = () => change(input.checked);
-      const label = element("label", "");
-      label.append(input, text);
-      return label;
-    }
-
-    function dialog(title, content, save, commit) {
-      const opener = document.activeElement;
-      const heading = element("h2", title);
-      heading.id = "dialogTitle";
-      const submit = element("button", save);
-      $("form").replaceChildren(heading, content, box("row",
-        button("Cancel", () => $("modal").close(), "link"), submit));
-      $("form").onsubmit = event => {
-        event.preventDefault();
-        if (!commit()) return;
-        $("modal").close();
-        if (opener.isConnected) opener.focus();
-        else focusTitle();
+  function readings(row, source) {
+    const parent = classify(row);
+    const items = row.component?.length ? [...row.component] : [row];
+    return items.map((item, i) => {
+      const test = item === row ? parent : classify({ code: item.code, category: row.category });
+      const sec = item !== row && test.section === 3 ? parent.section : test.section;
+      const grp = test.group || parent.group || sections[sec];
+      const { day, stamp } = timing(row);
+      return {
+        row, item, key: test.key, name: test.name, value: resultText(item),
+        num: item.valueQuantity?.value, hasComp: Boolean(item.valueQuantity?.comparator),
+        unit: unit(item.valueQuantity), section: sec, group: grp, order: test.order,
+        day, stamp, id: source + ":" + i
       };
-      $("modal").showModal();
+    });
+  }
+
+  async function loadObservations(patientId) {
+    historyRows.length = 0;
+    failure = "";
+    const rows = await fhirClient.request("Observation?patient=" + encodeURIComponent(patientId) + "&_count=100", { flat: true, pageLimit: 0 });
+    const seen = new Set();
+    for (const r of rows || []) {
+      if (r.resourceType !== "Observation" || ["cancelled", "entered-in-error"].includes(r.status)) continue;
+      const sid = r.id || crypto.randomUUID();
+      if (seen.has(sid)) continue;
+      seen.add(sid);
+      historyRows.push(...readings(r, sid));
     }
+    historyRows.sort((a, b) => (a.stamp || 0) - (b.stamp || 0));
+    if (rows?.length && !historyRows.length) failure = "No usable observations for this patient.";
+  }
 
-    function focusTitle() {
-      const title = document.querySelector("#screen h1, #report h1");
-      if (title) { title.tabIndex = -1; title.focus(); }
-    }
+  const unique = list => [...new Set(list)];
+  const daysOf = rows => unique(rows.map(r => r.day).filter(Boolean)).sort();
+  const testsOf = rows => [...new Map(rows.map(r => [r.key, r])).values()].sort((a, b) => a.order - b.order);
+  const groupRows = () => historyRows.filter(r => r.section === category && r.group === group);
 
-    function timing(row) {
-      const event = row.effectiveTiming?.event;
-      const when = row.effectiveDateTime || row.effectiveInstant || row.effectivePeriod?.start ||
-        (event?.length === 1 ? event[0] : "");
-      const raw = when || row.issued || "";
-      const day = raw.split("T")[0];
-      const time = raw.includes("T") ? raw.split("T")[1] : "";
-      const stamp = /^\d{4}-\d\d-\d\d$/.test(day) ? Date.parse(raw) : NaN;
-      const note = !when && raw ? "Issued" : row.effectivePeriod?.start ? "Period start" : "";
-      const end = row.effectivePeriod?.end ? "Period end " + row.effectivePeriod.end : "";
-      return { day, stamp, detail: [note, time, end, row.status !== "final" && row.status].filter(Boolean).join(" · ") };
-    }
+  function chooseGroup(sec, grp) {
+    category = sec;
+    group = grp || historyRows.find(r => r.section === category)?.group || "";
+    const rows = groupRows();
+    dates = daysOf(rows).slice(-3);
+    active = testsOf(rows).find(t => dates.includes(t.day))?.key || testsOf(rows)[0]?.key || "";
+  }
 
-    function readings(row, source) {
-      const parent = classify(row);
-      const items = row.component?.length ? [...row.component] : [];
-      if (!items.length || Object.keys(row).some(k => k.startsWith("value"))) items.push(row);
-      return items.map((item, index) => {
-        const component = item !== row;
-        const test = component ? classify({ code:item.code, category:row.category }) : parent;
-        const bp = [codes.systolic, codes.diastolic].includes(resultCode(item));
-        const section = component && test.section === 3 ? parent.section : test.section;
-        const group = bp ? "Blood pressure" : test.group || parent.group || sections[section];
-        const q = item.valueQuantity;
-        const method = label(row.method);
-        const key = JSON.stringify([section, group, test.key, component ? parent.key : "",
-          row.method?.coding?.map(c => [c.system,c.code]), method, q?.system, q?.code, unit(q), q?.unit]);
-        const suffix = [method, bp && (component ? "panel" : "separate reading"), q && (unit(q) || "unit unavailable")].filter(Boolean);
-        const name = [test.name, ...suffix].join(" · ");
-        const value = String(resultText(item) || (item.valueInteger === 0 ? "0" : missing)) +
-          (q?.value != null && !unit(q) ? " (unit unavailable)" : "");
-        return { row, item, component, key, name, value, section, group, order:test.order,
-          id: JSON.stringify([source, component ? index : null]), ...timing(row) };
-      });
-    }
+  function svgNode(parent, tag, attrs, text = "") {
+    const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    n.textContent = text;
+    parent.append(n);
+    return n;
+  }
 
-    function arrange(rows) {
-      rows.sort((a,b) => (a.stamp || 0) - (b.stamp || 0));
-      const counts = new Map();
-      for (const r of rows) {
-        const key = JSON.stringify([r.key, r.day]);
-        r.number = (counts.get(key) || 0) + 1;
-        counts.set(key,r.number);
-      }
-      for (const r of rows) {
-        if (counts.get(JSON.stringify([r.key,r.day])) > 1)
-          r.detail = [r.detail, "Reading " + r.number].filter(Boolean).join(" · ");
-      }
-      return rows;
-    }
-
-    async function searchResults(client, patientId) {
-      historyRows.length = 0;
-      failure = "";
-      const query = new URLSearchParams({ patient:patientId, _count:100 });
-      const rows = await client.request("Observation?" + query, { flat:true, pageLimit:0 });
-      if (!Array.isArray(rows)) throw new Error("Incomplete search");
-      const seen = new Set();
-      for (const row of rows) {
-        if (row.resourceType !== "Observation" || ["cancelled","entered-in-error"].includes(row.status)) continue;
-        const ref = row.subject?.reference?.split("/_history/")[0];
-        if (!ref || !("/" + ref).endsWith("/Patient/" + patientId)) continue;
-        const source = row.id || crypto.randomUUID();
-        if (seen.has(source)) continue;
-        seen.add(source);
-        historyRows.push(...readings(row,source));
-      }
-      arrange(historyRows);
-      if (rows.length && !historyRows.length) failure = "No usable results are available for this patient.";
-    }
-
-    const dayLabel = day => formatDate(day) || "Date unavailable";
-    const unique = list => [...new Set(list)];
-    const daysOf = rows => unique(rows.map(r => r.day)).sort();
-    const testsOf = rows => [...new Map(rows.map(r => [r.key,r])).values()].sort((a,b) => a.order-b.order);
-    const groupRows = () => historyRows.filter(r => r.section === category && r.group === group);
-
-    function chooseGroup(section, name, target) {
-      category = section;
-      group = name || historyRows.find(r => r.section === category)?.group;
-      const rows = groupRows();
-      dates = target ? [target.day] : daysOf(rows).slice(-3);
-      active = target?.key || testsOf(rows).find(t => dates.includes(t.day))?.key;
-      exact = target;
-    }
-
-    function chooseDates() {
-      const picked = new Set(dates);
-      const body = box("",element("p","Select one to three dates."));
-      const notice = element("p","");
-      notice.setAttribute("role","alert");
-      for (const day of daysOf(groupRows()).reverse())
-        body.append(check(dayLabel(day),picked.has(day),on => on ? picked.add(day) : picked.delete(day)));
-      const labels = [...body.querySelectorAll("label")];
-      if (!labels.slice(3).some(label => label.firstChild.checked)) fold(body,labels,"dates");
-      body.append(notice);
-      dialog("Choose dates",body,"Apply dates",() => {
-        if (!picked.size || picked.size > 3) {
-          notice.textContent = "Choose between one and three dates.";
-          return false;
-        }
-        dates = [...picked].sort();
-        exact = null;
-        render();
-        return true;
-      });
-    }
-
-    function exactValue(r) {
-      const q = r.item.valueQuantity;
-      return q?.value == null ? r.value :
-        (q.comparator || "") + q.value + " " + (unit(q) || "(unit unavailable)");
-    }
-
-    function contextLine(r) {
-      return [r.name,dayLabel(r.day),r.detail,exactValue(r)].filter(Boolean).join(" · ");
-    }
-
-    function attachments(q) {
-      return q.trend || (q.result ? [q.result] : []);
-    }
-
-    function fold(parent, items, noun, limit = 3, count = items.length - limit) {
-      const remainder = items.slice(limit);
-      if (!remainder.length) return;
-      const toggle = button("",() => display(toggle.getAttribute("aria-expanded") !== "true"),"link more");
-      function display(open) {
-        for (const item of remainder) item.classList.toggle("folded",!open);
-        toggle.setAttribute("aria-expanded",String(open));
-        toggle.textContent = open ? "Show fewer " + noun : "Show more " + noun + " (" + count + ")";
-      }
-      display(false);
-      parent.append(toggle);
-    }
-
-    function cellReading(r) {
-      const block = box("reading",element("strong",exactValue(r)));
-      if (r.detail) block.append(element("small",r.detail));
-      for (const range of r.item.referenceRange || []) {
-        const bounds = [range.low && "Low " + resultText({valueQuantity:range.low}),
-          range.high && "High " + resultText({valueQuantity:range.high}), range.text].filter(Boolean);
-        if (bounds.length) block.append(element("small","Reported range · " + bounds.join(" · ")));
-      }
-      if (r === exact) block.append(element("span","Linked reading","pill"));
-      return block;
-    }
-
-    function comparison(rows, columns, interactive = false) {
-      const region = box("scroll");
-      region.tabIndex = 0;
-      region.setAttribute("role","region");
-      region.setAttribute("aria-label","Dated comparison, scroll horizontally for more results");
-      const table = element("table","");
-      const head = table.createTHead().insertRow();
-      for (const text of ["Test", ...columns.map(dayLabel), ...(interactive ? ["Questions"] : [])]) {
-        const th = element("th",text);
-        th.scope = "col";
-        head.append(th);
-      }
-      const body = table.createTBody();
-      const tableTests = testsOf(rows);
-      if (!interactive) tableTests.sort((a,b) => (b.stamp || 0) - (a.stamp || 0));
-      for (const test of tableTests) {
-        const set = rows.filter(r => r.key === test.key && columns.includes(r.day));
-        const tr = body.insertRow();
-        const th = element("th","");
-        th.scope = "row";
-        tr.append(th);
-        if (interactive) {
-          if (active === test.key) tr.className = "selected";
-          const select = button(test.name,() => {
-            active = test.key;
-            exact = null;
-            render();
-            screenRoot.querySelector(".selected button")?.focus({preventScroll:true});
-          },"link");
-          select.setAttribute("aria-pressed",String(active === test.key));
-          th.append(select);
-        } else th.textContent = test.name;
-        for (const date of columns) {
-          const cell = tr.insertCell();
-          const matches = set.filter(r => r.day === date);
-          if (!matches.length) cell.textContent = "—";
-          for (const r of [...matches].reverse()) cell.append(cellReading(r));
-          if (!matches.includes(exact)) fold(cell,[...cell.children],"readings");
-        }
-        if (interactive) {
-          const ask = button("+ Ask",() => editQuestion(null,set),"link");
-          ask.disabled = !set.length;
-          ask.setAttribute("aria-label","Ask about " + test.name);
-          tr.insertCell().append(ask);
-        }
-      }
-      region.append(table);
-      const visibleFirst = [...body.rows];
-      if (interactive) visibleFirst.sort((a,b) => Number(b.matches(".selected")) - Number(a.matches(".selected")));
-      fold(region,visibleFirst,"results");
-      return region;
-    }
-
-    function svgNode(parent, tag, attrs, text = "") {
-      const n = document.createElementNS("http://www.w3.org/2000/svg",tag);
-      for (const [k,v] of Object.entries(attrs)) n.setAttribute(k,v);
-      n.textContent = text;
-      parent.append(n);
-      return n;
-    }
-
-    function trend(set, selectedDays = null) {
-      const interactive = selectedDays !== null;
-      const panel = box("card stack",element("h2",set[0]?.name || "Selected test"));
-      const points = set.filter(r => Number.isFinite(r.stamp) && Number.isFinite(r.item.valueQuantity?.value)
-        && !r.item.valueQuantity.comparator && unit(r.item.valueQuantity));
-      if (!interactive && points.length < 2) return null;
-      if (!points.length) {
-        panel.append(element("p",set.length ? "See the table for results without a plottable date or numeric value." : "No reading on these dates."));
-        return panel;
-      }
-      const region = box("scroll");
-      region.setAttribute("role","region");
-      region.setAttribute("aria-label","Trend chart, scroll for more");
-      region.tabIndex = 0;
-      const svg = svgNode(region,"svg",{viewBox:"0 0 660 215",class:"graph",role:"group","aria-label":set[0].name + (interactive ? ". Select a point to ask." : ". Shared readings only.")});
-      const stamps = set.map(r => r.stamp).filter(Number.isFinite);
-      const first = Math.min(...stamps), last = Math.max(...stamps);
-      const values = points.map(r => r.item.valueQuantity.value);
-      const low = Math.min(...values), high = Math.max(...values);
-      const x = r => first === last ? 330 : 78 + 504 * (r.stamp-first)/(last-first);
-      const y = r => high === low ? 95 : 155 - 115*(r.item.valueQuantity.value-low)/(high-low);
-      for (const level of [40,97,155]) svgNode(svg,"path",{d:"M15 "+level+" h630",stroke:"#dedfec"});
-      const labels = [];
-      let previous;
-      for (const day of unique([...daysOf(set), ...(selectedDays || [])]).sort()) {
-        const matches = set.filter(r => r.day === day);
-        const single = matches.length === 1 && points.includes(matches[0]) ? matches[0] : null;
-        if (previous && single && single.stamp > previous.stamp) {
-          const x1 = x(previous), x2 = x(single);
-          svgNode(svg,"polygon",{points:[x1,155,x1,y(previous),x2,y(single),x2,155].join(" "),fill:"#efecff"});
-          svgNode(svg,"line",{x1,y1:y(previous),x2,y2:y(single),stroke:"#5940ce","stroke-width":3});
-        }
-        previous = single;
-      }
-      for (const [i,r] of points.entries()) {
-        const close = points.some(t => t !== r && Math.abs(x(t)-x(r)) < 118);
-        const overlapping = points.some(t => t !== r && Math.abs(x(t)-x(r)) < 15 && Math.abs(y(t)-y(r)) < 15);
-        const selected = selectedDays?.includes(r.day);
-        const point = svgNode(svg,"g",interactive ?
-          {class:"dot",tabindex:0,role:"button","aria-label":(selected ? "Selected date. " : "") + "Ask about " + contextLine(r)} :
-          {class:"dot",role:"img","aria-label":contextLine(r)});
-        svgNode(point,"title",{},contextLine(r));
-        if (selected) svgNode(point,"circle",{cx:x(r),cy:y(r),r:11,stroke:"#5940ce",fill:"#efecff"});
-        svgNode(point,"circle",{cx:x(r),cy:y(r),r:13,fill:"transparent"});
-        svgNode(point,"circle",{cx:x(r),cy:y(r),r:6,stroke:"#5940ce","stroke-width":3,fill:"white"});
-        if (interactive) {
-          point.onclick = () => editQuestion(null,[r]);
-          point.onkeydown = event => {
-            if (["Enter"," "].includes(event.key)) { event.preventDefault(); point.onclick(); }
-          };
-        }
-        if (close) {
-          const text = "Point " + (i+1) + " · " + contextLine(r);
-          labels.push(interactive ? button(text,point.onclick,"link") : element("p",text));
-          if (overlapping) {
-            const near = points.filter(t => Math.abs(x(t)-x(r)) < 15 && Math.abs(y(t)-y(r)) < 15);
-            if (near[0] === r) svgNode(svg,"text",{x:x(r),y:y(r)-14,"text-anchor":"middle"},near.length + " readings");
-          } else svgNode(svg,"text",{x:x(r),y:y(r)-14,"text-anchor":"middle"},"#" + (i+1));
-        }
-        else {
-          svgNode(svg,"text",{x:x(r),y:y(r)-14,"text-anchor":"middle","font-weight":700},displayNumber(values[i]));
-          svgNode(svg,"text",{x:x(r),y:196,"text-anchor":"middle"},dayLabel(r.day));
-        }
-      }
-      panel.append(region);
-      if (labels.length) {
-        const key = element("details","");
-        key.append(element("summary","Closely spaced readings (" + labels.length + ")"),box("stack",...labels));
-        panel.append(key);
-      }
-      if (interactive) panel.append(element("p","Full history · Rings mark the selected dates. Select one point to ask about that reading.","chart-note"),
-        element("p","Comparing " + selectedDays.map(dayLabel).join(" · "),"chart-note"));
-      panel.append(element("small","Only dated numbers with units are plotted. Chart labels may be rounded."));
+  function trendChart(series, selectedDays) {
+    const panel = box("card stack", element("h2", series[0]?.name || "Health trend"));
+    const pts = series.filter(r => Number.isFinite(r.stamp) && Number.isFinite(r.num) && !r.hasComp && r.unit);
+    if (!pts.length) {
+      panel.append(element("p", "No numeric dated observations to plot for this test.", "muted"));
       return panel;
     }
+    const region = box("scroll");
+    const svg = svgNode(region, "svg", { viewBox: "0 0 660 215", class: "graph", role: "img", "aria-label": series[0].name + " trend" });
+    const stamps = pts.map(r => r.stamp);
+    const first = Math.min(...stamps), last = Math.max(...stamps);
+    const vals = pts.map(r => r.num);
+    const low = Math.min(...vals), high = Math.max(...vals);
+    const x = r => first === last ? 330 : 78 + 504 * (r.stamp - first) / (last - first);
+    const y = r => high === low ? 95 : 155 - 115 * (r.num - low) / (high - low);
 
-    const definitions = [
-      [/LDL|HDL|cholesterol|Triglycerides/i,"LDL carries cholesterol to tissues. HDL carries it back to the liver. Triglycerides are a form of stored fat.","cholesterollevelswhatyouneedtoknow.html"],
-      [/blood pressure/i,"Systolic pressure is measured as the heart beats. Diastolic pressure is measured between beats.","lab-tests/measuring-blood-pressure/"],
-      [/heart rate|respiratory|temperature|oxygen saturation/i,"Heart and respiratory rates count beats and breaths per minute. Oxygen saturation estimates how much oxygen the blood carries. Temperature measures body heat.","vitalsigns.html"],
-      [/height|weight|body mass/i,"BMI compares weight with height. It is a screening measure and does not directly measure body fat.","bodyweight.html"],
-      [/glucose|HbA1c/i,"Glucose is sugar in the blood. HbA1c reflects average blood sugar over roughly three months.","lab-tests/hemoglobin-a1c-hba1c-test/"],
-      [/blood count/i,"A blood count measures cells that carry oxygen, fight infection or help blood clot.","lab-tests/complete-blood-count-cbc/"],
-      [/kidney|liver|electrolytes/i,"Metabolic tests measure substances such as salts, proteins and waste products in blood.","lab-tests/comprehensive-metabolic-panel-cmp/"]
-    ];
-
-    function definition(test) {
-      const info = element("details","");
-      info.append(element("summary","About this test"));
-      const entry = definitions.find(([pattern]) => pattern.test((test?.name || "") + " " + group));
-      const link = element("a","MedlinePlus · Test information");
-      link.href = "https://medlineplus.gov/" + (entry?.[2] || "lab-tests/");
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      info.append(element("p",entry?.[1] || "No specific definition is available here."),link);
-      return info;
+    for (const level of [40, 97, 155]) svgNode(svg, "path", { d: "M15 " + level + " h630", stroke: "#dedfec" });
+    for (let i = 1; i < pts.length; i++) {
+      const x1 = x(pts[i - 1]), x2 = x(pts[i]);
+      svgNode(svg, "polygon", { points: [x1, 155, x1, y(pts[i - 1]), x2, y(pts[i]), x2, 155].join(" "), fill: "#efecff" });
+      svgNode(svg, "line", { x1, y1: y(pts[i - 1]), x2, y2: y(pts[i]), stroke: "#5940ce", "stroke-width": 3 });
     }
-
-    function showHistory() {
-      const tabs = box("switch");
-      for (const index of [2,0,1,3]) {
-        const b = button(index === 2 ? "Lab results" : sections[index],() => {
-          chooseGroup(index);
-          render();
-          screenRoot.querySelector(".switch [aria-pressed=true]").focus();
-        });
-        b.setAttribute("aria-pressed",String(category === index));
-        tabs.append(b);
-      }
-      screenRoot.append(box("row",element("h1","Compare my results"),tabs));
-      if (failure || !historyRows.length) {
-        screenRoot.append(box("card",failure || "This sandbox patient has no matching observations."));
-        return;
-      }
-      const rows = groupRows();
-      if (!rows.length) {
-        screenRoot.append(box("card","No results recorded in this category."));
-        return;
-      }
-      const set = rows.filter(r => r.key === active && dates.includes(r.day));
-      const linked = questions.find(q => attachments(q).some(r => set.includes(r)));
-      const side = box("dark card stack",
-        box("",element("span",linked?.priority ? "★ Priority" : "Visit question","pill priority")),
-        element("small",linked ? (linked.trend ? linked.trend[0].name + " · " + linked.trend.length + " readings" : contextLine(linked.result)) : "In your own words"),
-        element("p",linked?.text || "What would you like to ask at your next visit?","words"),
-        box("row",button(linked ? "Edit question" : "Ask a question",() => editQuestion(linked,set),"link"),
-          button("Visit summary →",() => navigate(2))));
-      const series = rows.filter(r => r.key === active);
-      const chart = trend(series,dates);
-      const askTrend = button("Ask about this trend",() => editQuestion(null,[],set));
-      askTrend.disabled = !set.length;
-      chart.append(box("row",askTrend,button("+ General question",() => editQuestion(),"link")));
-      chart.append(definition(rows.find(r => r.key === active)));
-      const picker = element("select","");
-      picker.setAttribute("aria-label","Change test group");
-      for (const name of unique(historyRows.filter(r => r.section === category).map(r => r.group)))
-        picker.add(new Option(name,name,false,name === group));
-      picker.onchange = () => { chooseGroup(category,picker.value); render(); focusTitle(); };
-      const selector = element("select","");
-      const options = testsOf(rows);
-      for (const [i,t] of options.entries()) selector.add(new Option(t.name,String(i),false,t.key === active));
-      selector.onchange = () => {
-        active = options[selector.selectedIndex].key;
-        exact = null;
-        render();
-        $("test-picker").focus();
-      };
-      selector.id = "test-picker";
-      const controls = box("controls card",
-        element("label","Test group"),element("label","Test"),
-        button("Choose dates (" + dates.length + ")",chooseDates));
-      controls.querySelectorAll("label").forEach((label,i) => label.append(i ? selector : picker));
-      const history = element("details","");
-      history.append(element("summary","All readings in this group (" + rows.length + ")"));
-      for (const r of [...rows].reverse()) {
-        const line = box("row",element("strong",contextLine(r)),button("View result",() => {
-          chooseGroup(r.section,r.group,r);
-          render();
-          focusTitle();
-        },"link"));
-        history.append(line);
-      }
-      fold(history,[...history.children].slice(1),"readings");
-      screenRoot.append(controls,box("grid",chart,side),box("card stack",
-        element("h2","Selected dates"),
-        comparison(rows,dates,true),
-        element("small","Groups are based on test codes, not confirmed reports. — means no result on that date. Times retain their recorded offset. Ranges appear only when supplied. Values may be rounded."),history));
+    for (const r of pts) {
+      const sel = selectedDays.includes(r.day);
+      if (sel) svgNode(svg, "circle", { cx: x(r), cy: y(r), r: 11, stroke: "#5940ce", fill: "#efecff" });
+      svgNode(svg, "circle", { cx: x(r), cy: y(r), r: 6, stroke: "#5940ce", "stroke-width": 3, fill: "white" });
+      svgNode(svg, "text", { x: x(r), y: y(r) - 14, "text-anchor": "middle", "font-weight": 700 }, displayNum(r.num));
+      svgNode(svg, "text", { x: x(r), y: 196, "text-anchor": "middle" }, formatDate(r.day));
     }
+    panel.append(region, element("p", "Unit: " + pts[0].unit + " · Highlighted rings match selected dates.", "chart-note"));
+    return panel;
+  }
 
-    function editQuestion(question, options = [], comparisonSet = null) {
-      const context = question?.trend || comparisonSet;
-      let attach = true;
-      if (question?.result) options = [question.result];
-      const pick = element("select","");
-      pick.id = "reading";
-      for (const [index,r] of options.entries()) pick.add(new Option(contextLine(r),String(index)));
-      const text = element("textarea","");
-      text.id = "draft";
-      text.required = true;
-      text.maxLength = 1000;
-      text.value = question?.text || "";
-      let priority = question?.priority || false;
-      const body = box("stack");
-      if (context) {
-        const lines = box("stack",...context.map(r => element("p",contextLine(r))));
-        fold(lines,[...lines.children],"readings");
-        const toggle = check("Attach selected trend",true,on => {
-          attach = on;
-          lines.hidden = !on;
-        });
-        body.append(box("card soft stack",toggle,lines,element("small","Uncheck to remove the readings. Only your words go in the question.")));
-      } else if (options.length) {
-        const label = element("label","Attach this reading");
-        label.htmlFor = pick.id;
-        const detail = element("small",contextLine(options[0]));
-        pick.onchange = () => {
-          const selected = options[Number(pick.value)] || options[0];
-          if (selected) detail.textContent = contextLine(selected);
-        };
-        body.append(label,pick,detail);
-      }
-      const caption = element("label","My words");
-      caption.htmlFor = text.id;
-      body.append(caption,text,check("Mark as priority",priority,on => priority = on),
-        element("small","Synthetic information only. Questions disappear on refresh, sign-out or patient change."));
-      text.oninput = () => text.setCustomValidity("");
-      dialog(question ? "Edit question" : "Add a question",body,"Save question",() => {
-        if (!text.value.trim()) { text.setCustomValidity("Enter your question."); text.reportValidity(); return false; }
-        const item = question || {};
-        Object.assign(item,{ text:text.value.trim(), priority, result:options[Number(pick.value)],
-          trend:context && attach ? Object.freeze([...context]) : null });
-        if (!attach) omitted.delete(item);
-        if (!question) questions.push(item);
-        invalidate();
-        render();
-        return true;
-      });
-    }
-
-    const orderedQuestions = () => [...questions].sort((a,b) => Number(b.priority)-Number(a.priority));
-
-    function questionCard(q, provider = false, charted = []) {
-      const tags = box("row",element("span",provider ? "Patient question" : q.trend ? "Linked to a trend" : q.result ? "Linked to a result" : "General question","pill mint"));
-      if (q.priority) tags.prepend(element("span","★ Priority","pill priority"));
-      const card = box("card stack" + (provider ? " dark" : ""),tags,element("p",q.text,"words"));
-      if (q.trend) {
-        const graph = provider && q.trend.every(r => r.key === q.trend[0].key) && trend(q.trend);
-        if (graph) {
-          graph.classList.add("question-graph");
-          charted.push(q.trend);
-          card.append(graph);
-          return card;
-        }
-        const context = box("stack",...q.trend.map(r => element("small",contextLine(r))));
-        fold(context,[...context.children],"readings");
-        if (!provider) context.append(button("View trend",() => {
-          const [first] = q.trend;
-          chooseGroup(first.section,first.group,first);
-          dates = daysOf(q.trend);
-          exact = null;
-          navigate(0);
-        },"link"));
-        card.append(context);
-      } else if (q.result) {
-        const detail = box("row",element("small",contextLine(q.result)));
-        if (!provider) detail.append(button("View result",() => {
-          chooseGroup(q.result.section,q.result.group,q.result);
-          navigate(0);
-        },"link"));
-        card.append(detail);
-      }
-      if (!provider) card.append(box("row",
-        button("Edit",() => editQuestion(q),"link"),
-        button("Remove",() => dialog("Remove question?",element("p",q.text),"Remove",() => {
-          questions = questions.filter(other => other !== q);
-          included.delete(q);
-          omitted.delete(q);
-          invalidate();
-          render();
-          return true;
-        }),"link"),
-        button(q.priority ? "Remove priority" : "Mark as priority",() => {
-          q.priority = !q.priority;
-          invalidate();
-          render();
-          focusTitle();
-        },"link")));
-      return card;
-    }
-
-    function showQuestions() {
-      const list = box("stack");
-      for (const q of orderedQuestions()) list.append(questionCard(q));
-      if (!questions.length) list.append(box("card","No questions yet. Ask from Compare to attach a reading."));
-      screenRoot.append(box("row",element("h1","My questions"),button("+ Add a question",() => editQuestion())),
-        element("p","Keep track of what you want to discuss. Mark the questions you want to ask first."),
-        box("grid",list,box("stack",box("card dark stack",element("h2","Plan your visit"),
-          element("small",questions.length + " saved · " + questions.filter(q => q.priority).length + " marked as priority"),
-          button("Choose what to share →",() => navigate(2))),
-          box("card soft stack",element("h3","Before you sign out"),"Questions stay in this tab’s memory. Refreshing or leaving clears them. Print a reviewed summary to keep a copy."))));
-    }
-
-    function invalidate() {
-      reviewed = null;
-      $("review").hidden = $("shared").hidden = true;
-      $("confirm").checked = false;
-      $("create").disabled = true;
-      $("create").hidden = false;
-      for (const id of ["qr","report","feedback"]) $(id).replaceChildren();
-      for (const id of ["viewer","external"]) $(id).removeAttribute("href");
-    }
-
-    function prepare() {
-      screenRoot.append(element("h1","Prepare my visit summary"),
-        element("p","Choose the tests, dates and questions your provider should see. Nothing is selected by default."));
-      const left = box("card stack",box("row",element("h2","Results"),bulk("All results",historyRows)));
-      const counts = box("dark card stack");
-      const decisions = box("stack");
-      const fields = [];
-      const questionInputs = new Map();
-
-      function bulk(title, rows, qs = []) {
-        const controls = box("bulk");
-        const scope = new Set(rows);
-        controls.setAttribute("role","group");
-        controls.setAttribute("aria-label",title);
-        for (const on of [true,false]) {
-          controls.append(button(on ? "Select all" : "Clear all",() => {
-            for (const r of rows) on ? chosen.add(r) : chosen.delete(r);
-            for (const q of qs) {
-              if (on) included.add(q);
-              else { included.delete(q); omitted.delete(q); }
-            }
-            for (const field of fields) {
-              if (field.dates && field.rows.every(r => scope.has(r))) field.dates.hidden = !on;
-            }
-            update();
-          }));
-        }
-        return controls;
-      }
-      const switcher = box("switch");
-      for (const [i,label] of ["By test","By date"].entries()) {
-        const tab = button(label,() => {
-          byDate = Boolean(i);
-          render();
-          screenRoot.querySelector("[aria-pressed=true]").focus();
-        });
-        tab.setAttribute("aria-pressed",String(byDate === Boolean(i)));
-        switcher.append(tab);
-      }
-      screenRoot.append(box("row",switcher,box("bulk",element("strong","Whole summary"),bulk("Whole summary",historyRows,questions))));
-      function update() {
-        invalidate();
-        for (const {toggle,rows,inputs,dates} of fields) {
-          if (!dates) { toggle.checked = chosen.has(rows[0]); continue; }
-          if (rows.some(r => chosen.has(r))) dates.hidden = false;
-          toggle.checked = !dates.hidden;
-          rows.forEach((r,i) => inputs[i].checked = chosen.has(r));
-        }
-        for (const [q,input] of questionInputs) input.checked = included.has(q);
-        decisions.replaceChildren();
-        let blocked = false;
-        for (const q of included) {
-          const attached = attachments(q);
-          if (!attached.length) continue;
-          const missing = attached.filter(r => !chosen.has(r));
-          const omit = omitted.has(q);
-          if (missing.length && !omit) blocked = true;
-          const decision = box("card soft stack",element("strong",missing.length ?
-            "Linked readings excluded (" + missing.length + ")" : "Linked readings selected"),
-            element("p",q.text),...attached.map(r => element("p",contextLine(r))));
-          fold(decision,[...decision.children].slice(2),"readings");
-          if (missing.length) decision.append(button(attached.length === 1 ? "Include this reading" : "Include linked readings",() => {
-            for (const r of missing) chosen.add(r);
-            omitted.delete(q);
-            update();
-          }));
-          decision.append(element("small","Words only removes this question’s links. Separately checked results still appear in the summary."),
-            button(omit ? "✓ Sharing words only · Undo" : "Share words only",() => {
-              if (omit) omitted.delete(q); else omitted.add(q);
-              update();
-            },"link"));
-          decisions.append(decision);
-        }
-        const preview = button("Preview provider view →",review);
-        preview.disabled = blocked || !(chosen.size || included.size);
-        counts.replaceChildren(element("h2","Included in your summary"),element("small",formatName(patient) + " · Synthetic patient"),
-          "Identity includes name only. Gender, birth date, age and record ID are excluded.",
-          element("p",chosen.size + " readings · " + unique([...chosen].map(r => r.key)).length + " tests · " +
-            daysOf([...chosen]).length + " date groups"),
-          element("p",included.size + " of " + questions.length + " questions"),preview);
-      }
-      if (byDate) {
-        const dayFields = [];
-        for (const day of daysOf(historyRows).reverse()) {
-          const all = historyRows.filter(r => r.day === day);
-          const field = element("fieldset","");
-          field.append(element("legend",dayLabel(day)),bulk(dayLabel(day),all));
-          for (const r of all) {
-            const item = check(contextLine(r),chosen.has(r),on => {
-              if (on) chosen.add(r); else chosen.delete(r);
-              update();
-            });
-            fields.push({toggle:item.firstChild,rows:[r]});
-            field.append(item);
-          }
-          fold(field,[...field.querySelectorAll("label")],"readings");
-          dayFields.push(field);
-          left.append(field);
-        }
-        fold(left,dayFields,"dates");
-      } else for (const section of [2,0,1,3]) {
-        const all = historyRows.filter(r => r.section === section);
-        if (!all.length) continue;
-        const field = element("fieldset","");
-        field.append(element("legend",sections[section]),bulk(sections[section],all));
-        const testFields = [];
-        for (const test of testsOf(all)) {
-          const rows = all.filter(r => r.key === test.key).reverse();
-          const dates = box("soft card",element("small","Check each reading to include it."));
-          dates.setAttribute("role","group");
-          dates.setAttribute("aria-label",test.name);
-          dates.hidden = !rows.some(r => chosen.has(r));
-          const inputs = [];
-          for (const r of rows) {
-            const pick = check([dayLabel(r.day),r.detail,exactValue(r)].filter(Boolean).join(" · "),chosen.has(r),on => {
-              if (on) chosen.add(r); else chosen.delete(r);
-              update();
-              if (!rows.some(item => chosen.has(item))) {
-                toggle.focus();
-                dates.hidden = true;
-              }
-            });
-            inputs.push(pick.firstChild);
-            dates.append(pick);
-          }
-          fold(dates,[...dates.querySelectorAll("label")],"readings");
-          const enable = check(test.name,!dates.hidden,on => {
-            dates.hidden = !on;
-            if (!on) {
-              for (const r of rows) chosen.delete(r);
-              update();
-            } else inputs[0].focus();
-          });
-          const toggle = enable.firstChild;
-          fields.push({toggle,rows,inputs,dates});
-          const item = box("",enable,dates);
-          field.append(item);
-          testFields.push(item);
-        }
-        fold(field,testFields,"results");
-        left.append(field);
-      }
-      if (!fields.length) left.append(element("p",failure || "No results to select."));
-      left.append(element("h2","Patient questions"),element("p","Free text may mention results even if you leave the reading out."));
-      if (!questions.length) left.append(button("Add a question",() => editQuestion(),"link"));
-      if (questions.length) left.append(bulk("Patient questions",[],questions));
-      for (const q of orderedQuestions()) {
-        const item = check((q.priority ? "★ Priority · " : "") + q.text,included.has(q),on => {
-          if (on) included.add(q);
-          else { included.delete(q); omitted.delete(q); }
-          update();
-        });
-        questionInputs.set(q,item.firstChild);
-        left.append(item);
-      }
-      left.append(decisions);
-      counts.setAttribute("aria-live","polite");
-      screenRoot.append(box("grid",left,box("stack",counts,box("card stack",element("h3","Share after reviewing"),
-        "Only checked items are included. Editing a selection clears the displayed code. Previously created links may still work."))));
-      update();
-    }
-
-    function pick(source, names) {
-      const fields = {};
-      for (const key of names.split(" ")) {
-        const value = source?.[key];
-        if (["string","number","boolean"].includes(typeof value)) fields[key] = value;
-      }
-      return fields;
-    }
-
-    function cleanConcept(source) {
-      if (!source) return;
-      const result = pick(source,"text");
-      if (source.coding?.length) result.coding = source.coding.map(c => pick(c,"system version code display"));
-      return result;
-    }
-
-    const quantity = q => q && pick(q,"value comparator unit system code");
-    function sharedFields(item) {
-      const result = pick(item,"valueString valueBoolean valueInteger valueTime valueDateTime");
-      for (const key of ["code","valueCodeableConcept","dataAbsentReason"]) result[key] = cleanConcept(item[key]);
-      result.valueQuantity = quantity(item.valueQuantity);
-      if (item.valueRange) result.valueRange = { low:quantity(item.valueRange.low), high:quantity(item.valueRange.high) };
-      if (item.valueRatio) result.valueRatio = { numerator:quantity(item.valueRatio.numerator), denominator:quantity(item.valueRatio.denominator) };
-      if (item.valuePeriod) result.valuePeriod = pick(item.valuePeriod,"start end");
-      if (item.valueSampledData) result.valueSampledData = {
-        ...pick(item.valueSampledData,"period factor lowerLimit upperLimit dimensions data"), origin:quantity(item.valueSampledData.origin)
-      };
-      if (item.referenceRange?.length) result.referenceRange = item.referenceRange.map(range => ({
-        ...pick(range,"text"),low:quantity(range.low),high:quantity(range.high),type:cleanConcept(range.type),
-        appliesTo:range.appliesTo?.map(cleanConcept),
-        age:range.age && { low:quantity(range.age.low), high:quantity(range.age.high) }
-      }));
-      return result;
-    }
-
-    function narrativeGraph(rows) {
-      const panel = trend(rows);
-      if (!panel) return null;
-      const svg = panel.querySelector("svg");
-      const canvas = document.createElement("canvas");
-      canvas.width = 1320;
-      canvas.height = 520;
-      const ctx = canvas.getContext("2d");
-      ctx.scale(2,2);
-      ctx.fillStyle = "white";
-      ctx.fillRect(0,0,660,260);
-      ctx.fillStyle = "#202043";
-      ctx.font = "bold 18px sans-serif";
-      ctx.fillText(rows[0].name,15,25,630);
-      ctx.translate(0,34);
-      for (const node of svg.querySelectorAll("path,polygon,line,circle,text")) {
-        const attr = name => node.getAttribute(name);
-        const number = name => Number(attr(name));
-        if (node.localName === "text") {
-          ctx.fillStyle = "#202043";
-          ctx.textAlign = "center";
-          ctx.font = "16px sans-serif";
-          ctx.fillText(node.textContent,number("x"),number("y"));
-          continue;
-        }
-        const path = new Path2D(attr("d") || "");
-        if (node.localName === "polygon") path.addPath(new Path2D("M" + attr("points") + "Z"));
-        if (node.localName === "line") {
-          path.moveTo(number("x1"),number("y1"));
-          path.lineTo(number("x2"),number("y2"));
-        }
-        if (node.localName === "circle") path.arc(number("cx"),number("cy"),number("r"),0,2*Math.PI);
-        if (attr("fill")) {
-          ctx.fillStyle = attr("fill");
-          ctx.fill(path);
-        }
-        if (attr("stroke")) {
-          ctx.strokeStyle = attr("stroke");
-          ctx.lineWidth = number("stroke-width") || 1;
-          ctx.stroke(path);
-        }
-      }
-      const image = document.createElementNS("http://www.w3.org/1999/xhtml","img");
-      image.setAttribute("alt",rows.map(contextLine).join(" · "));
-      image.setAttribute("style","display:block;width:100%;max-width:660px;height:auto");
-      image.setAttribute("src",canvas.toDataURL("image/png"));
-      return image;
-    }
-
-    function questionSection(q, author, links) {
-      const title = q.priority ? "Priority patient question" : "Patient question";
-      const div = document.createElementNS("http://www.w3.org/1999/xhtml","div");
-      div.textContent = q.text;
-      const section = { title, author:[author] };
-      if (q.trend && !omitted.has(q)) {
-        section.entry = q.trend.map(r => {
-          if (!links.has(r)) throw new Error("Missing trend selection");
-          return links.get(r);
-        });
-        const image = narrativeGraph(q.trend);
-        if (image) div.append(image);
-      } else if (q.result && !omitted.has(q)) {
-        if (!links.has(q.result)) throw new Error("Missing selection");
-        section.focus = links.get(q.result);
-      }
-      section.text = {status:"additional",div:new XMLSerializer().serializeToString(div)};
-      return section;
-    }
-
-    function summaryDocument() {
-      const now = new Date().toISOString();
-      const person = {resourceType:"Patient",id:crypto.randomUUID(),name:[{text:formatName(patient)}]};
-      const subject = { reference:"urn:uuid:" + person.id };
-      const observations = [], links = new Map();
-      const grouped = sections.map(() => []);
-      for (const r of historyRows) {
-        if (!chosen.has(r)) continue;
-        const row = r.row;
-        const result = {
-          resourceType:"Observation",id:crypto.randomUUID(),subject,
-          ...pick(row,"status effectiveDateTime effectiveInstant issued"),
-          method:cleanConcept(row.method),category:row.category?.map(cleanConcept),
-          ...(r.component ? { code:cleanConcept(row.code),component:[sharedFields(r.item)] } : sharedFields(r.item))
-        };
-        if (!result.status) result.status = "unknown";
-        if (!result.code) result.code = {text:"Unspecified observation"};
-        if (row.effectiveTiming?.event?.length) result.effectiveTiming = {event:row.effectiveTiming.event.filter(t => typeof t === "string")};
-        if (row.effectivePeriod) result.effectivePeriod = pick(row.effectivePeriod,"start end");
-        const link = {reference:"urn:uuid:" + result.id};
-        links.set(r,link);
-        grouped[r.section].push(link);
-        observations.push(result);
-      }
-      const section = orderedQuestions().filter(q => included.has(q)).map(q => questionSection(q,subject,links));
-      for (const [i,title] of sections.entries()) {
-        if (!grouped[i].length) continue;
-        const code = i === 0 ? concept("8716-3","Vital signs") : i === 2 ? concept("30954-2","Results") :
-          {text:title,coding:[{system:"https://mlh253.github.io/Scan-Compare-Smart-App/sections",
-            code:i === 1 ? "body-measurements" : "other-health-information",display:title}]};
-        section.push({title,code,entry:grouped[i]});
-      }
-      const composition = {resourceType:"Composition",id:crypto.randomUUID(),status:"final",
-        type:concept("60591-5","Patient summary Document"),subject,date:now,author:[subject],
-        title:"Shared visit summary",section};
-      const entry = [composition,person,...observations].map(resource => ({fullUrl:"urn:uuid:" + resource.id,resource}));
-      return JSON.parse(JSON.stringify({resourceType:"Bundle",type:"document",timestamp:now,
-        identifier:{system:"urn:ietf:rfc:3986",value:"urn:uuid:" + crypto.randomUUID()},entry}));
-    }
-
-    function showReport(bundle) {
-      const [first,person,...entries] = bundle.entry;
-      const documentData = first.resource;
-      if (bundle.type !== "document" || documentData.resourceType !== "Composition" ||
-          person.resource.resourceType !== "Patient" || !person.fullUrl ||
-          documentData.subject?.reference !== person.fullUrl) throw new Error("Invalid document");
-      const report = $("report");
-      report.replaceChildren(box("row",element("strong",formatName(person.resource)),element("span","Synthetic patient","pill")),
-        element("h1","Shared visit summary"),element("p","Selected by the patient for this visit · " + formatDate(bundle.timestamp)));
-      const rows = [], links = new Map();
-      for (const {resource,fullUrl} of entries) {
-        if (resource.resourceType !== "Observation" || resource.subject?.reference !== person.fullUrl ||
-            ["cancelled","entered-in-error"].includes(resource.status)) throw new Error("Unexpected record");
-        const parts = readings(resource,fullUrl);
-        rows.push(...parts);
-        links.set(fullUrl,parts[0]);
-      }
-      arrange(rows);
-      const charted = [];
-      for (const section of documentData.section) {
-        if (!section.text?.div) continue;
-        if (typeof section.text.div !== "string" || /<!DOCTYPE/i.test(section.text.div)) throw new Error("Invalid question");
-        const xml = new DOMParser().parseFromString(section.text.div,"application/xml");
-        if (xml.documentElement.localName !== "div") throw new Error("Invalid question");
-        const result = links.get(section.focus?.reference);
-        const trend = section.entry?.map(ref => links.get(ref.reference)).filter(Boolean);
-        report.append(questionCard({text:xml.documentElement.textContent,result,trend:trend?.length ? trend : null,
-          priority:section.title === "Priority patient question"},true,charted));
-      }
-      for (const [index,title] of sections.entries()) {
-        const categoryRows = rows.filter(r => r.section === index);
-        if (!categoryRows.length) continue;
-        const card = box("card stack",element("h2",title));
-        for (const name of unique(categoryRows.map(r => r.group))) {
-          const subset = categoryRows.filter(r => r.group === name);
-          if (title !== name) card.append(element("h3",name));
-          const charts = [];
-          for (const test of testsOf(subset)) {
-            const series = subset.filter(r => r.key === test.key);
-            if (charted.some(items => items.length === series.length && series.every(r => items.includes(r)))) continue;
-            const graph = trend(series);
-            if (graph) charts.push(graph);
-          }
-          card.append(...charts);
-          fold(card,charts,"graphs");
-          const days = daysOf(subset);
-          const tables = [];
-          for (let end=days.length;end>0;end-=3) {
-            const cols = days.slice(Math.max(0,end-3),end);
-            tables.push(comparison(subset.filter(r => cols.includes(r.day)),cols));
-          }
-          card.append(...tables);
-          fold(card,tables,"dates",1,days.length-3);
-        }
-        report.append(card);
-      }
-      report.append(element("p","SMART sandbox · Patient-selected results only. Groups are inferred, not confirmed reports. Panels may be partial. — means no selected value. Times retain the source offset. Values may be rounded. Questions are patient wording. No EHR writeback.","muted"));
-      $("review").hidden = false;
-    }
-
-    function review() {
-      invalidate();
-      reviewed = summaryDocument();
-      screenRoot.replaceChildren();
-      $("identity").hidden = true;
-      showReport(reviewed);
-      focusTitle();
-    }
-    function base64url(bytes) {
-      let binary = "";
-      for (const byte of bytes) binary += String.fromCharCode(byte);
-      return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-    }
-    function concept(code, display) {
-      return { text: display, coding: [{ system: "http://loinc.org", code, display }] };
-    }
-
-    async function encryptSummary(keyBytes, snapshot) {
-      const key = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["encrypt"]);
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const encode = new TextEncoder();
-      const header = base64url(encode.encode(JSON.stringify({
-        alg: "dir", enc: "A256GCM", cty: "application/fhir+json"
-      })));
-      const encrypted = new Uint8Array(await crypto.subtle.encrypt({
-        name: "AES-GCM", iv, additionalData: encode.encode(header)
-      }, key, encode.encode(JSON.stringify(snapshot))));
-      return [header, "", base64url(iv), base64url(encrypted.slice(0, -16)),
-        base64url(encrypted.slice(-16))].join(".");
-    }
-
-    async function createLink() {
-      if (!reviewed || !$("confirm").checked || busy) return;
-      const snapshot = reviewed;
-      busy = true;
-      $("confirm").disabled = true;
-      const button = document.getElementById("create");
-      const feedback = document.getElementById("feedback");
-      button.disabled = true;
-      feedback.textContent = "Encrypting your sandbox summary…";
-      try {
-        if (typeof qrcode !== "function") throw new Error("QR unavailable");
-        const key = crypto.getRandomValues(new Uint8Array(32));
-        const body = await encryptSummary(key, snapshot);
-        if (reviewed !== snapshot) return;
-        const api = "https://api.vaxx.link/api/shl";
-        const created = await fetch(api, {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
-        });
-        if (!created.ok) throw new Error("Link unavailable");
-        const { id, managementToken } = await created.json();
-        if (!/^[A-Za-z0-9_-]{43}$/.test(id) || !managementToken) throw new Error("Incomplete link");
-        const url = api + "/" + encodeURIComponent(id);
-        if (reviewed !== snapshot) return;
-        const upload = await fetch(url + "/file", {
-          method: "POST", redirect:"error", body, headers: {
-            "Content-Type": "application/fhir+json", Authorization: "Bearer " + managementToken
-          }
-        });
-        if (!upload.ok) throw new Error("Upload failed");
-        const payload = { url, key: base64url(key), label: "Sandbox patient summary" };
-        feedback.textContent = "Checking that the encrypted summary opens…";
-        const verified = await retrieveSummary(payload, "Sandbox sender verification");
-        if (reviewed !== snapshot) return;
-        if (JSON.stringify(verified) !== JSON.stringify(snapshot)) throw new Error("Incomplete summary");
-        const fragment = "#shlink:/" +
-          base64url(new TextEncoder().encode(JSON.stringify(payload)));
-        const link = new URL("index.html?shared=1", location.href).href + fragment;
-        $("external").href = "https://viewer.tcpdev.org/shlink.html" + fragment;
-        const qr = qrcode(0, "M");
-        qr.addData(link);
-        qr.make();
-        document.getElementById("qr").innerHTML = qr.createSvgTag({
-          scalable: true, title: "Scan to open the encrypted patient summary"
-        });
-        document.getElementById("viewer").href = link;
-        document.getElementById("shared").hidden = false;
-        button.hidden = true;
-        feedback.textContent = "Scan to open the reviewed summary. Use Print summary for a PDF.";
-      } catch (error) {
-        if (reviewed !== snapshot) return;
-        feedback.textContent = error.publicMessage || "We couldn’t create a QR code. Check your connection and try again.";
-        button.disabled = false;
-      } finally {
-        busy = false;
-        $("confirm").disabled = false;
-        button.disabled = !$("confirm").checked;
-      }
-    }
-    function decodeBytes(text) {
-      const binary = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      return bytes;
-    }
-
-    async function unlockFile(file, secret) {
-      const [header, wrapped, iv, body, tag, extra] = file.split(".");
-      const decoder = new TextDecoder();
-      const info = JSON.parse(decoder.decode(decodeBytes(header)));
-      if (wrapped !== "" || extra !== undefined || info.alg !== "dir" || info.enc !== "A256GCM" ||
-          info.cty !== "application/fhir+json" || tag.length !== 22 || secret.length !== 43) {
-        throw new Error("Unsupported file");
-      }
-      const key = await crypto.subtle.importKey("raw", decodeBytes(secret), "AES-GCM", false, ["decrypt"]);
-      const encrypted = decodeBytes(body);
-      const data = new Uint8Array(encrypted.length + 16);
-      data.set(encrypted);
-      data.set(decodeBytes(tag), encrypted.length);
-      const clear = await crypto.subtle.decrypt({
-        name: "AES-GCM", iv: decodeBytes(iv), additionalData: new TextEncoder().encode(header)
-      }, key, data);
-      return JSON.parse(decoder.decode(clear));
-    }
-
-    async function readSummaryFile(manifest, manifestUrl) {
-      const file = manifest.files?.[0];
-      if (file?.contentType !== "application/fhir+json") throw new Error("Missing summary");
-      if (file.embedded) return file.embedded;
-      const location = new URL(file.location);
-      const base = new URL(manifestUrl);
-      if (location.origin !== base.origin || !location.pathname.startsWith(base.pathname + "/file/")) {
-        throw new Error("Unexpected file address");
-      }
-      const response = await fetch(location, {
-        credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store"
-      });
-      if (!response.ok) throw new Error("File unavailable");
-      return (await response.text()).trim();
-    }
-
-    async function retrieveSummary(payload, recipient) {
-      let message = "This link is incomplete. Please open the original link or scan the code again.";
-      try {
-        if (!/^https:\/\/api\.vaxx\.link\/api\/shl\/[A-Za-z0-9_-]{43}$/.test(payload.url) ||
-            !/^[A-Za-z0-9_-]{43}$/.test(payload.key)) throw new Error();
-        if (payload.exp != null && (!Number.isFinite(payload.exp) || payload.exp <= Date.now()/1000)) {
-          message = "This link has expired. Ask the sender for a new one.";
-          throw new Error();
-        }
-        let file;
-        for (let attempt = 0; attempt < 2; attempt++) {
-          try {
-            message = "The sharing service didn’t respond. Check your connection and try again.";
-            const response = await fetch(payload.url, {
-              method: "POST", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ recipient, embeddedLengthMax: 50000000 })
-            });
-            if (!response.ok) {
-              message = "The sharing service couldn’t retrieve this link (HTTP " + response.status + ").";
-              throw new Error();
-            }
-            message = "The encrypted file couldn’t be downloaded. Try again or request a new link.";
-            file = await readSummaryFile(await response.json(), payload.url);
-            break;
-          } catch (error) {
-            if (attempt) throw error;
-          }
-        }
-        message = "This browser couldn’t decrypt the summary. Open the complete link in Safari or Chrome.";
-        return await unlockFile(file, payload.key);
-      } catch {
-        const error = new Error("Summary unavailable");
-        error.publicMessage = message;
-        throw error;
-      }
-    }
-
-    async function viewSharedRecord() {
-      document.title = "Shared visit summary · CareCompare";
-      $("back").hidden = $("sharing").hidden = $("provider-bar").hidden = true;
-      $("provider").hidden = false;
-      statusLine.textContent = "Opening encrypted summary…";
-      try {
-        const fragment = decodeURIComponent(location.hash.slice(1)).trim();
-        if (!fragment.startsWith("shlink:/")) throw new Error();
-        const payload = JSON.parse(new TextDecoder().decode(decodeBytes(fragment.slice(8))));
-        const bundle = await retrieveSummary(payload,"CareCompare provider");
-        showReport(bundle);
-        statusLine.hidden = true;
-      } catch (error) {
-        $("review").hidden = true;
-        $("report").replaceChildren();
-        statusLine.textContent = error.publicMessage || "Invalid or incomplete summary. Ask for a new code.";
-        $("retry").hidden = false;
-      }
-    }
-
-    function openPatientQr() {
-      if (!patient?.id || typeof qrcode !== "function") return;
-      const qr = qrcode(0, "M");
-      qr.addData(patient.id);
-      qr.make();
-      const holder = box("", element("p", "Patient ID only (no PHI): " + patient.id));
-      const qrBox = box("", "");
-      qrBox.id = "patient-qr";
-      qrBox.innerHTML = qr.createSvgTag({ scalable: true, title: "Patient ID QR code" });
-      holder.append(qrBox);
-      dialog("Patient QR code", holder, "Done", () => true);
-    }
-
-    function formatAppointment(appt) {
-      const status = appt.status || "unknown";
-      const start = appt.start ? formatDate(appt.start) + " " + (appt.start.split("T")[1] || "").slice(0, 5) : "Time TBD";
-      const endTime = appt.end ? (appt.end.split("T")[1] || "").slice(0, 5) : "";
-      const timeRange = endTime ? start + " – " + endTime : start;
-      const desc = appt.description || appt.serviceType?.[0]?.text || "Scheduled visit";
-      const actors = (appt.participant || [])
-        .map(p => p.actor?.display || p.actor?.reference)
-        .filter(Boolean)
-        .join(", ");
-      return { id: appt.id || "—", status, timeRange, desc, actors };
-    }
-
-    async function fetchAppointments(patientId, practitionerId) {
-      if (!fhirClient) return [];
-      const queries = [];
-      if (patientId) queries.push("Appointment?patient=" + encodeURIComponent("Patient/" + patientId) + "&_count=50");
-      if (practitionerId) queries.push("Appointment?actor=" + encodeURIComponent("Practitioner/" + practitionerId) + "&_count=50");
-
-      const byId = new Map();
-      for (const q of queries) {
-        try {
-          const rows = await fhirClient.request(q, { flat: true, pageLimit: 1 });
-          if (!Array.isArray(rows)) continue;
-          for (const r of rows) {
-            if (r?.resourceType !== "Appointment") continue;
-            const key = r.id || JSON.stringify([r.start, r.description]);
-            byId.set(key, r);
-          }
-        } catch {
-          // Sandbox may reject one filter parameter.
-        }
-      }
-      return [...byId.values()].sort((a, b) => Date.parse(b.start || 0) - Date.parse(a.start || 0));
-    }
-
-    function renderAppointmentsBox(container, listEl, items, emptyText) {
-      listEl.replaceChildren();
-      if (!items.length) {
-        listEl.append(element("p", emptyText, "muted"));
-        return;
-      }
-      for (const appt of items) {
-        const info = formatAppointment(appt);
-        const card = box("card soft stack",
-          box("row", element("strong", info.timeRange), element("span", info.status, "pill")),
-          element("p", info.desc),
-          element("small", "ID: " + info.id + (info.actors ? " · " + info.actors : ""))
-        );
-        listEl.append(card);
-      }
-      container.hidden = false;
-    }
-
-    function openBookAppointment() {
-      if (!patient?.id) return;
-      const startInput = element("input", "");
-      startInput.type = "datetime-local";
-      startInput.required = true;
-      const noteInput = element("textarea", "");
-      noteInput.placeholder = "Visit reason / notes…";
-      const feedback = element("p", "");
-      feedback.setAttribute("role", "status");
-
-      const existingWrap = box("stack");
-      existingWrap.hidden = true;
-      const existingTitle = element("h3", "Existing appointments");
-      const existingList = box("stack");
-      existingWrap.append(existingTitle, existingList);
-
-      const body = box("stack",
-        element("p", "Patient: " + formatName(patient) + " (" + patient.id + ")"),
-        element("p", "Provider: " + (practitioner ? formatName(practitioner) + " · Practitioner/" + practitioner.id : "Current session")),
-        element("label", "Start time"), startInput,
-        element("label", "Notes"), noteInput,
-        feedback,
-        existingWrap
-      );
-
-      async function refreshAppointments() {
-        existingWrap.hidden = false;
-        existingList.replaceChildren(element("p", "Loading appointments…", "muted"));
-        const items = await fetchAppointments(patient.id, practitioner?.id);
-        renderAppointmentsBox(existingWrap, existingList, items, "No appointments found for this patient or provider.");
-      }
-
-      dialog("Book appointment", body, "Create Appointment", () => {
-        if (!startInput.value) { feedback.textContent = "Choose a start time."; return false; }
-        const startDate = new Date(startInput.value);
-        const startIso = startDate.toISOString();
-        const endIso = new Date(startDate.getTime() + 30 * 60000).toISOString();
-        const payload = {
-          resourceType: "Appointment",
-          status: "booked",
-          start: startIso,
-          end: endIso,
-          description: noteInput.value.trim() || "Follow-up visit",
-          participant: [
-            { actor: { reference: "Patient/" + patient.id }, status: "accepted" },
-            ...(practitioner?.id ? [{ actor: { reference: "Practitioner/" + practitioner.id }, status: "accepted" }] : [])
-          ]
-        };
-        fhirClient.create(payload).then(
-          created => {
-            feedback.textContent = "Booked Appointment/" + (created.id || "ok");
-            refreshAppointments();
-          },
-          err => { feedback.textContent = "Sandbox rejected write: " + (err?.message || "check permissions"); }
-        );
-        return false;
-      });
-
-      refreshAppointments();
-    }
-
-    function renderIdentity() {
-      const name = formatName(patient);
-      $("avatar").textContent = name.split(/\s+/).slice(0,2).map(word => word[0]).join("").toUpperCase();
-      $("identity").replaceChildren(
-        element("strong",name),element("span","Synthetic patient · SMART sandbox","pill"),
-        element("span","Gender · " + (patient.gender || missing)),
-        element("span","Born · " + (formatDate(patient.birthDate) || missing)),
-        element("span","Age · " + formatAge(patient.birthDate))
-      );
-      $("identity").hidden = $("account").hidden = false;
-    }
-
-    async function selectPatient(person) {
-      patient = person;
-      chosen.clear();
-      included.clear();
-      omitted.clear();
-      questions = [];
-      invalidate();
-      renderIdentity();
-      statusLine.hidden = false;
-      statusLine.textContent = "Loading results…";
-      try {
-        await searchResults(fhirClient, patient.id);
-      } catch {
-        historyRows.length = 0;
-        failure = "We couldn’t load results for this patient.";
-      }
-      const initial = historyRows.find(r => r.group === "Cholesterol and lipids") ||
-        historyRows.find(r => r.section === 2) || historyRows[0];
-      chooseGroup(initial?.section ?? 2,initial?.group);
-      const direct = groupRows().find(r => resultCode(r.item) === codes.directLdl && dates.includes(r.day));
-      if (direct) active = direct.key;
-      statusLine.hidden = true;
-      $("nav").hidden = false;
-      page = 0;
-      render();
-    }
-
-    function fillPatientSelect(filter = "") {
-      const q = filter.trim().toLowerCase();
-      const list = q ? patientList.filter(p => (formatName(p) + " " + p.id).toLowerCase().includes(q)) : patientList;
-      const sel = $("patient-select");
-      sel.replaceChildren();
-      for (const p of list) sel.add(new Option(formatName(p) + " (" + p.id.slice(0, 8) + "…)", p.id, false, p.id === patient?.id));
-    }
-
-    function render() {
-      $("count").textContent = questions.length;
-      $("identity").hidden = false;
-      screenRoot.replaceChildren();
-      [...$("nav").children].forEach((tab,index) => {
-        if (index === page) tab.setAttribute("aria-current","page");
-        else tab.removeAttribute("aria-current");
-      });
-      [showHistory, showQuestions, prepare][page]();
-    }
-
-    function navigate(index) {
-      invalidate();
-      page = index;
-      render();
-      focusTitle();
-    }
-
-    function resetRecord() {
-      invalidate();
-      patient = practitioner = active = exact = group = null;
-      patientList = [];
-      byDate = false;
-      questions = [];
-      historyRows.length = 0;
-      chosen.clear();
-      included.clear();
-      omitted.clear();
-      failure = "";
-      for (const id of ["identity","screen","form","avatar"]) $(id).replaceChildren();
-      $("nav").hidden = $("identity").hidden = $("account").hidden = $("provider-bar").hidden = true;
-    }
-
-    async function loadRecord() {
-      resetRecord();
-      const params = new URLSearchParams(location.search);
-      try {
-        fhirClient = await FHIR.oauth2.ready();
-        if (typeof fhirClient.getFhirUser === "function") {
-          try {
-            const user = await fhirClient.getFhirUser();
-            if (user?.resourceType === "Practitioner") practitioner = user;
-          } catch {}
-        }
-        if (practitioner) {
-          $("provider-info").textContent = "Provider: " + formatName(practitioner) + " (Practitioner/" + practitioner.id + ")";
-          $("provider-bar").hidden = false;
-          const bundle = await fhirClient.request("Patient?_count=50", { flat:true, pageLimit:1 });
-          patientList = Array.isArray(bundle) ? bundle.filter(r => r?.resourceType === "Patient") : [];
-          fillPatientSelect();
-        }
-        let person = null;
-        if (fhirClient.patient?.id) {
-          person = await fhirClient.patient.read();
-          if (person.id !== fhirClient.patient.id) throw new Error();
-        } else if (patientList.length) {
-          person = patientList[0];
-        } else {
-          throw new Error("No patient context");
-        }
-        $("account").hidden = false;
-        await selectPatient(person);
-      } catch {
-        statusLine.textContent = fhirClient || !window.FHIR || ["code","state","error"].some(key => params.has(key)) ?
-          "We couldn’t open your record. Please sign in again." : "Sign in to compare your sandbox results.";
-        $("signed-out").hidden = false;
-      }
-    }
-
-    $("patient-search").oninput = e => fillPatientSelect(e.target.value);
-    $("patient-select").onchange = e => {
-      const next = patientList.find(p => p.id === e.target.value);
-      if (next) selectPatient(next);
+  function dialog(title, content, saveLabel, onSubmit) {
+    const h = element("h2", title);
+    h.id = "dialogTitle";
+    const sub = element("button", saveLabel);
+    sub.type = "submit";
+    $("form").replaceChildren(h, content, box("row", button("Cancel", () => $("modal").close(), "link"), sub));
+    $("form").onsubmit = e => {
+      e.preventDefault();
+      if (onSubmit()) $("modal").close();
     };
-    $("patient-qr-btn").onclick = openPatientQr;
-    $("book-btn").onclick = openBookAppointment;
+    $("modal").showModal();
+  }
 
-    $("print").onclick = () => window.print();
-    $("back").onclick = () => navigate(2);
-    $("confirm").onchange = () => $("create").disabled = !$("confirm").checked;
-    $("create").onclick = createLink;
-    $("retry").onclick = () => location.reload();
-    [...$("nav").children].forEach((tab,index) => tab.onclick = () => navigate(index));
-    $("sign-out").onclick = () => dialog("Sign out?",
-      element("p","Your questions and choices will be cleared. Existing shared links may still work."),"Sign out",() => {
-        resetRecord();
-        sessionStorage.clear();
-        location.replace("./launch.html");
-        return true;
-      });
-
-    window.addEventListener("beforeunload",event => {
-      if (questions.length) { event.preventDefault(); event.returnValue = true; }
-    });
-    window.addEventListener("pagehide",resetRecord);
-    window.addEventListener("pageshow",event => { if (event.persisted) location.reload(); });
-    if (new URLSearchParams(location.search).has("shared") || location.hash.startsWith("#shlink:/")) {
-      viewSharedRecord();
-    } else {
-      loadRecord();
+  function chooseDates() {
+    const picked = new Set(dates);
+    const body = box("stack", element("p", "Pick 1 to 3 dates to compare."));
+    const err = element("p", "", "muted");
+    for (const d of daysOf(groupRows()).reverse()) {
+      body.append(check(formatDate(d) || d, picked.has(d), on => on ? picked.add(d) : picked.delete(d)));
     }
+    body.append(err);
+    dialog("Select dates", body, "Apply", () => {
+      if (!picked.size || picked.size > 3) { err.textContent = "Choose between 1 and 3 dates."; return false; }
+      dates = [...picked].sort();
+      renderWorkspace();
+      return true;
+    });
+  }
+
+  function renderWorkspace() {
+    screenRoot.replaceChildren();
+    const tabs = box("switch");
+    for (const sec of [2, 0, 1, 3]) {
+      const b = button(sec === 2 ? "Lab results" : sections[sec], () => { chooseGroup(sec); renderWorkspace(); });
+      b.setAttribute("aria-pressed", String(category === sec));
+      tabs.append(b);
+    }
+    screenRoot.append(box("row", element("h1", "Patient health overview"), tabs));
+
+    if (failure || !historyRows.length) {
+      screenRoot.append(box("card", failure || "No observations found for this patient."));
+      return;
+    }
+
+    const rows = groupRows();
+    if (!rows.length) {
+      screenRoot.append(box("card", "No results in this category."));
+      return;
+    }
+
+    const grpSelect = element("select", "");
+    for (const g of unique(historyRows.filter(r => r.section === category).map(r => r.group))) {
+      grpSelect.add(new Option(g, g, false, g === group));
+    }
+    grpSelect.onchange = () => { chooseGroup(category, grpSelect.value); renderWorkspace(); };
+
+    const testOpts = testsOf(rows);
+    const testSelect = element("select", "");
+    for (const t of testOpts) testSelect.add(new Option(t.name, t.key, false, t.key === active));
+    testSelect.onchange = () => { active = testSelect.value; renderWorkspace(); };
+
+    const lblGrp = element("label", "Group"); lblGrp.append(grpSelect);
+    const lblTest = element("label", "Test"); lblTest.append(testSelect);
+    screenRoot.append(box("controls card", lblGrp, lblTest, button("Dates (" + dates.length + ")", chooseDates)));
+
+    const series = rows.filter(r => r.key === active);
+    const chart = trendChart(series, dates);
+    const side = box("card stack",
+      element("h2", "Selected snapshot"),
+      element("p", "Patient: " + formatName(patient), "muted"),
+      element("p", "Provider: " + (practitioner ? formatName(practitioner) : "Not identified"), "muted"),
+      element("p", "Observations in group: " + rows.length, "muted")
+    );
+    screenRoot.append(box("grid", chart, side));
+
+    const tbl = document.createElement("table");
+    const head = tbl.createTHead().insertRow();
+    for (const h of ["Test", ...dates.map(d => formatDate(d) || d)]) {
+      const th = element("th", h); th.scope = "col"; head.append(th);
+    }
+    const body = tbl.createTBody();
+    for (const t of testOpts) {
+      const tr = body.insertRow();
+      if (t.key === active) tr.className = "selected";
+      const th = element("th", ""); th.scope = "row";
+      th.append(button(t.name, () => { active = t.key; renderWorkspace(); }));
+      tr.append(th);
+      for (const d of dates) {
+        const matches = rows.filter(r => r.key === t.key && r.day === d);
+        const td = tr.insertCell();
+        if (!matches.length) td.textContent = "—";
+        for (const m of matches) td.append(box("reading", element("strong", m.value), element("small", m.unit)));
+      }
+    }
+    screenRoot.append(box("card stack", element("h2", "Dated comparison"), box("scroll", tbl)));
+  }
+
+  function formatAppointment(appt) {
+    const start = appt.start ? formatDate(appt.start) + " " + (appt.start.split("T")[1] || "").slice(0, 5) : "TBD";
+    const end = appt.end ? (appt.end.split("T")[1] || "").slice(0, 5) : "";
+    return {
+      id: appt.id || "—",
+      status: appt.status || "unknown",
+      time: end ? start + " – " + end : start,
+      desc: appt.description || "Scheduled visit"
+    };
+  }
+
+  async function fetchAppointments(patientId, practitionerId) {
+    const queries = [
+      patientId && "Appointment?patient=" + encodeURIComponent("Patient/" + patientId) + "&_count=50",
+      practitionerId && "Appointment?actor=" + encodeURIComponent("Practitioner/" + practitionerId) + "&_count=50"
+    ].filter(Boolean);
+    const map = new Map();
+    for (const q of queries) {
+      try {
+        const list = await fhirClient.request(q, { flat: true, pageLimit: 1 });
+        for (const r of list || []) if (r?.resourceType === "Appointment") map.set(r.id || JSON.stringify(r), r);
+      } catch {}
+    }
+    return [...map.values()].sort((a, b) => Date.parse(b.start || 0) - Date.parse(a.start || 0));
+  }
+
+  function openAppointmentsModal() {
+    if (!patient?.id) return;
+    const startInput = document.createElement("input");
+    startInput.type = "datetime-local";
+    startInput.required = true;
+    const noteInput = document.createElement("textarea");
+    noteInput.placeholder = "Reason for visit…";
+    const feedback = element("p", "", "muted");
+    const listWrap = box("stack", element("h3", "Existing appointments"));
+    const listBox = box("stack");
+    listWrap.append(listBox);
+
+    const body = box("stack",
+      element("p", "Patient: " + formatName(patient) + " (" + patient.id + ")"),
+      element("label", "Start time"), startInput,
+      element("label", "Notes"), noteInput,
+      feedback, listWrap
+    );
+
+    async function refreshList() {
+      listBox.replaceChildren(element("p", "Loading appointments…", "muted"));
+      const items = await fetchAppointments(patient.id, practitioner?.id);
+      listBox.replaceChildren();
+      if (!items.length) {
+        listBox.append(element("p", "No appointments found.", "muted"));
+        return;
+      }
+      for (const a of items) {
+        const info = formatAppointment(a);
+        listBox.append(box("card soft stack",
+          box("row", element("strong", info.time), element("span", info.status, "pill")),
+          element("p", info.desc),
+          element("small", "ID: " + info.id)
+        ));
+      }
+    }
+
+    dialog("Appointments & Booking", body, "Book appointment", () => {
+      if (!startInput.value) { feedback.textContent = "Select a date and time."; return false; }
+      const s = new Date(startInput.value);
+      const payload = {
+        resourceType: "Appointment",
+        status: "booked",
+        start: s.toISOString(),
+        end: new Date(s.getTime() + 30 * 60000).toISOString(),
+        description: noteInput.value.trim() || "Follow-up visit",
+        participant: [
+          { actor: { reference: "Patient/" + patient.id }, status: "accepted" },
+          ...(practitioner?.id ? [{ actor: { reference: "Practitioner/" + practitioner.id }, status: "accepted" }] : [])
+        ]
+      };
+      fhirClient.create(payload).then(
+        created => { feedback.textContent = "Created Appointment/" + (created.id || "ok"); refreshList(); },
+        err => { feedback.textContent = "Write rejected: " + (err?.message || "check permissions"); }
+      );
+      return false;
+    });
+
+    refreshList();
+  }
+
+  function openPatientQr() {
+    if (!patient?.id || typeof qrcode !== "function") return;
+    const qr = qrcode(0, "M");
+    qr.addData(patient.id);
+    qr.make();
+    const qrBox = box("", "");
+    qrBox.id = "patient-qr";
+    qrBox.innerHTML = qr.createSvgTag({ scalable: true, title: "Patient ID QR" });
+    dialog("Patient QR", box("stack", element("p", "Patient ID only: " + patient.id), qrBox), "Done", () => true);
+  }
+
+  function renderIdentity() {
+    const name = formatName(patient);
+    $("avatar").textContent = name.split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+    $("identity").replaceChildren(
+      element("strong", name),
+      element("span", "Gender · " + (patient.gender || missing)),
+      element("span", "Born · " + (formatDate(patient.birthDate) || missing)),
+      element("span", "Age · " + formatAge(patient.birthDate))
+    );
+    $("identity").hidden = $("account").hidden = false;
+  }
+
+  function fillPatientSelect(filter = "") {
+    const q = filter.trim().toLowerCase();
+    const list = q ? patientList.filter(p => (formatName(p) + " " + p.id).toLowerCase().includes(q)) : patientList;
+    const sel = $("patient-select");
+    sel.replaceChildren();
+    for (const p of list) sel.add(new Option(formatName(p) + " (" + p.id.slice(0, 8) + "…)", p.id, false, p.id === patient?.id));
+  }
+
+  async function selectPatient(p) {
+    patient = p;
+    renderIdentity();
+    statusLine.hidden = false;
+    statusLine.textContent = "Loading observations…";
+    try { await loadObservations(patient.id); }
+    catch { failure = "Could not load observations."; }
+    const init = historyRows.find(r => r.section === 2) || historyRows[0];
+    chooseGroup(init?.section ?? 2, init?.group);
+    statusLine.hidden = true;
+    renderWorkspace();
+  }
+
+  async function initApp() {
+    try {
+      fhirClient = await FHIR.oauth2.ready();
+      if (typeof fhirClient.getFhirUser === "function") {
+        try {
+          const user = await fhirClient.getFhirUser();
+          if (user?.resourceType === "Practitioner") practitioner = user;
+        } catch {}
+      }
+      if (practitioner) {
+        $("provider-pill").hidden = false;
+        $("provider-info").textContent = "Provider: " + formatName(practitioner) + " (Practitioner/" + practitioner.id + ")";
+        $("provider-bar").hidden = false;
+      }
+      const list = await fhirClient.request("Patient?_count=50", { flat: true, pageLimit: 1 });
+      patientList = (list || []).filter(r => r?.resourceType === "Patient");
+      fillPatientSelect();
+      const startPatient = (fhirClient.patient?.id && patientList.find(p => p.id === fhirClient.patient.id))
+        || (fhirClient.patient?.id ? await fhirClient.patient.read() : patientList[0]);
+      if (!startPatient) throw new Error("No patient records available");
+      await selectPatient(startPatient);
+    } catch {
+      statusLine.textContent = "Please sign in with your provider account.";
+      $("signed-out").hidden = false;
+    }
+  }
+
+  $("patient-search").oninput = e => fillPatientSelect(e.target.value);
+  $("patient-select").onchange = e => {
+    const p = patientList.find(x => x.id === e.target.value);
+    if (p) selectPatient(p);
+  };
+  $("patient-qr-btn").onclick = openPatientQr;
+  $("book-btn").onclick = openAppointmentsModal;
+  $("sign-out").onclick = () => {
+    sessionStorage.clear();
+    location.replace("./launch.html");
+  };
+
+  initApp();
 </script>
 </body>
 </html>
