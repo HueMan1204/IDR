@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Sign in | Patient Care App</title>
+  <title>Provider Sign in | Patient Care App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
 </head>
 <body>
   <main>
     <h1>Starting provider sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in as a provider, then you will return to Patient Care App.</p>
+    <p id="provider-note">Provider-only SMART launch (no patient-standalone fallback).</p>
     <p id="error" role="alert"></p>
   </main>
   <script>
@@ -18,22 +18,29 @@
       var params = new URLSearchParams(window.location.search);
       var launchParam = (params.get("launch") || "").trim();
       var issParam = (params.get("iss") || "").trim();
+      var providerId = (params.get("provider") || "").trim();
 
-      // Provider EHR Launch uses the iss and launch token supplied by SMART Launcher.
-      // Provider Standalone Launch (slot 0 = 1) is only used when opening launch.html directly.
-      var launchOptions = [
+      if (providerId) {
+        sessionStorage.setItem("pca_preferred_provider_id", providerId);
+        document.getElementById("provider-note").textContent =
+          "Preferred Provider ID noted for session: " + providerId + " (enforced by sandbox/launcher).";
+      }
+
+      // Provider Standalone Launch (slot 0 = 1, skip_login = 0 so sandbox shows provider login if supported)
+      var providerLaunchOptions = [
         1, "", "", "AUTO",
         0, 0, 0,
         "", "", "", "", "", "", "",
         0, 1, ""
       ];
 
-      var fallbackSandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
-        + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
+      var fallbackProviderIss = "https://launch.smarthealthit.org/v/r4/sim/"
+        + btoa(JSON.stringify(providerLaunchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
         + "/fhir";
 
-      var targetIss = issParam || fallbackSandboxIss;
+      var targetIss = issParam || fallbackProviderIss;
 
+      // Provider-only scopes: keep `launch` when EHR-launched; omit `launch/patient` on standalone
       var scopes = [
         "openid",
         "fhirUser",
@@ -42,11 +49,8 @@
         "user/*.*",
         "patient/*.*"
       ];
-
       if (launchParam) {
         scopes.unshift("launch");
-      } else {
-        scopes.push("launch/patient", "launch/encounter");
       }
 
       var authConfig = {
@@ -55,15 +59,12 @@
         redirectUri: new URL("./index.html", window.location.href).href,
         iss: targetIss
       };
-
       if (launchParam) {
         authConfig.launch = launchParam;
       }
 
-      // authorize() redirects the browser. Code after it does not run
-      // unless the sandbox cannot be reached.
       FHIR.oauth2.authorize(authConfig).catch(function (error) {
-        document.querySelector("h1").textContent = "Could not start sign-in";
+        document.querySelector("h1").textContent = "Could not start provider sign-in";
         document.getElementById("error").textContent = error && error.message ? error.message : String(error);
       });
     })();
