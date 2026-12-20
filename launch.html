@@ -3,47 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | Hospital Billing &amp; Payment App</title>
-  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <title>Hospital Billing &amp; Payment App</title>
 </head>
 <body>
   <main>
-    <h1>Starting billing sign-in…</h1>
-    <p>You are leaving this page for the Epic FHIR R4 sandbox to sign in and authorize billing data access, then return to your billing view.</p>
-    <p id="error"></p>
+    <h1>Hospital Billing &amp; Payment App</h1>
+    <p>Open the HL7 FHIR R4 sample billing dashboard.</p>
+    <a href="./index.html">View billing dashboard</a>
   </main>
-  <script>
-    // Epic FHIR R4 sandbox endpoint (can be overridden by ?iss= in the URL).
-    var defaultSandboxIss = "https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4/";
-
-    var params = new URLSearchParams(location.search);
-    var targetIss = params.get("iss") || defaultSandboxIss;
-
-    // Non-Production Client ID for Epic appId=68160 (Audience: Patients, SMART v1).
-    var epicNonProdClientId = "9d040605-4ea2-41d5-9bdc-5f0767dd43a5";
-    var targetClientId = params.get("client_id") || epicNonProdClientId;
-
-    // Match Selected R4 APIs on appId=68160:
-    // Account, Coverage, ExplanationOfBenefit, Patient.
-    var billingScopes = [
-      "launch/patient",
-      "openid",
-      "fhirUser",
-      "patient/Patient.read",
-      "patient/ExplanationOfBenefit.read",
-      "patient/Coverage.read",
-      "patient/Account.read"
-    ].join(" ");
-
-    FHIR.oauth2.authorize({
-      clientId: targetClientId,
-      scope: billingScopes,
-      redirectUri: "https://hueman1204.github.io/IDR/index.html",
-      iss: targetIss
-    }).catch(function (error) {
-      document.querySelector("h1").textContent = "Could not start sign-in";
-      document.getElementById("error").textContent = error && error.message ? error.message : String(error);
-    });
-  </script>
 </body>
 </html>
