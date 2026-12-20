@@ -10,37 +10,35 @@
 <body>
   <main>
     <h1>Starting provider sign-in…</h1>
-    <p id="provider-note">Provider-only SMART launch (no patient-standalone fallback).</p>
-    <p id="error" role="alert"></p>
+    <p id="status">You are leaving this page for the SMART sandbox. Sign in as the provider, then pick a patient in the app.</p>
+    <p id="error"></p>
   </main>
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
-      var launchParam = (params.get("launch") || "").trim();
+      var launchToken = (params.get("launch") || "").trim();
       var issParam = (params.get("iss") || "").trim();
-      var providerId = (params.get("provider") || "").trim();
 
-      if (providerId) {
-        sessionStorage.setItem("pca_preferred_provider_id", providerId);
-        document.getElementById("provider-note").textContent =
-          "Preferred Provider ID noted for session: " + providerId + " (enforced by sandbox/launcher).";
-      }
+      // Provider ID(s) for standalone testing (comma-delimited shows login/picker).
+      // EHR launch from SMART Launcher overrides this via `iss` and `launch`.
+      var providerIds = (params.get("provider") || "").trim();
 
-      // Provider Standalone Launch (slot 0 = 1, skip_login = 0 so sandbox shows provider login if supported)
-      var providerLaunchOptions = [
-        1, "", "", "AUTO",
+      // Provider standalone against the SMART Health IT R4 sandbox.
+      // Slot 0 = 1 (provider standalone), slot 2 = provider ID(s),
+      // slot 5 = 0 (do not skip login so provider sign-in is shown).
+      var launchOptions = [
+        1, "", providerIds, "AUTO",
         0, 0, 0,
         "", "", "", "", "", "", "",
         0, 1, ""
       ];
 
-      var fallbackProviderIss = "https://launch.smarthealthit.org/v/r4/sim/"
-        + btoa(JSON.stringify(providerLaunchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
+      var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
+        + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
         + "/fhir";
 
-      var targetIss = issParam || fallbackProviderIss;
+      var targetIss = issParam || (launchToken ? "https://launch.smarthealthit.org/v/r4/fhir" : sandboxIss);
 
-      // Provider-only scopes: keep `launch` when EHR-launched; omit `launch/patient` on standalone
       var scopes = [
         "openid",
         "fhirUser",
@@ -49,23 +47,25 @@
         "user/*.*",
         "patient/*.*"
       ];
-      if (launchParam) {
+      if (launchToken) {
         scopes.unshift("launch");
       }
 
       var authConfig = {
         clientId: "my_web_app",
         scope: scopes.join(" "),
-        redirectUri: new URL("./index.html", window.location.href).href,
+        redirectUri: "index.html",
         iss: targetIss
       };
-      if (launchParam) {
-        authConfig.launch = launchParam;
+      if (launchToken) {
+        authConfig.launch = launchToken;
       }
 
+      // authorize() redirects the browser. Code after it does not run
+      // unless the sandbox cannot be reached.
       FHIR.oauth2.authorize(authConfig).catch(function (error) {
         document.querySelector("h1").textContent = "Could not start provider sign-in";
-        document.getElementById("error").textContent = error && error.message ? error.message : String(error);
+        document.getElementById("error").textContent = error.message || String(error);
       });
     })();
   </script>
