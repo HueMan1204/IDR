@@ -15,38 +15,44 @@
   </main>
   <script>
     (function () {
+      // Clear any cached SMART session state from previous launches
+      try {
+        sessionStorage.clear();
+      } catch (e) {}
+
       var params = new URLSearchParams(window.location.search);
       var launchToken = (params.get("launch") || "").trim();
       var issParam = (params.get("iss") || "").trim();
 
-      // Provider ID(s) for standalone testing (leave empty to show all providers in the dropdown,
-      // or pass comma-delimited IDs to filter the picker).
-      // EHR launch from SMART Launcher overrides this via `iss` and `launch`.
+      // Optional comma-delimited Practitioner IDs (e.g., ?provider=smart-Practitioner-71482713).
+      // Leave empty to let the provider choose from all practitioners on the login screen.
       var providerIds = (params.get("provider") || "").trim();
 
-      // SMART Health IT R4 sandbox simulation array (v2 codec):
-      // Slot 0 = 2 (provider-standalone; note: 0 = provider-ehr, 1 = patient-portal, 3 = patient-standalone)
-      // Slot 1 = "" (patient IDs)
-      // Slot 2 = providerIds (provider IDs)
-      // Slot 3 = "AUTO" (encounter selection)
-      // Slot 4 = 0 (skip_login: 0 = show provider login screen)
-      // Slot 5 = 0 (skip_auth: 0 = show authorization screen if applicable)
-      var launchOptions = [
-        2, "", providerIds, "AUTO",
-        0, 0, 0,
-        "", "", "", "", "", "", "",
-        0, 1, ""
-      ];
+      // SMART Health IT Launcher simulation config (explicit JSON format).
+      // Supports both v1 (launch_prov) and v2 (launch_type) sandbox parameters.
+      var simConfig = {
+        launch_type: "provider-standalone",
+        launch_prov: "1",
+        patient: "",
+        provider: providerIds,
+        encounter: "AUTO",
+        skip_login: false,
+        skip_auth: false,
+        sim_ehr: false
+      };
 
-      var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
-        + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
-        + "/fhir";
+      var encodedSim = btoa(JSON.stringify(simConfig))
+        .replace(/=+$/g, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
 
+      var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/" + encodedSim + "/fhir";
+
+      // Only override sandboxIss if `iss` or `launch` was explicitly passed in the URL
       var targetIss = issParam || (launchToken ? "https://launch.smarthealthit.org/v/r4/fhir" : sandboxIss);
 
-      // Use "user/*.*" when picking a patient inside your own app (index.html).
-      // Add "launch/patient" and "patient/*.*" only if you want the SMART sandbox
-      // to display its built-in patient picker right after provider sign-in.
+      // Note: Do NOT include "patient/*.*" or "launch/patient" here if you want
+      // pure provider login without forcing the sandbox's patient login/picker.
       var scopes = [
         "openid",
         "fhirUser",
@@ -68,8 +74,6 @@
         authConfig.launch = launchToken;
       }
 
-      // authorize() redirects the browser. Code after it typically does not run
-      // unless the sandbox cannot be reached or configuration fails.
       FHIR.oauth2.authorize(authConfig).catch(function (error) {
         document.querySelector("h1").textContent = "Could not start provider sign-in";
         document.getElementById("error").textContent = error.message || String(error);
