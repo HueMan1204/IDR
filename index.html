@@ -32,7 +32,7 @@
     }
     dl {
       display: grid;
-      grid-template-columns: minmax(140px, 190px) 1fr;
+      grid-template-columns: minmax(170px, 220px) 1fr;
       gap: 0.4rem 1rem;
       margin: 0;
     }
@@ -99,7 +99,7 @@
     <h1 id="page-heading">Billing &amp; payment record</h1>
 
     <section id="signed-out" class="card">
-      <p>Sign in to view patient identity and available hospital billing or Explanation of Benefit (EOB) records from the SMART sandbox.</p>
+      <p>Sign in to view patient identity, insurance coverage, and available hospital billing or Explanation of Benefit (EOB) records from the Epic FHIR R4 sandbox.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
@@ -122,6 +122,11 @@
       </div>
 
       <div class="card">
+        <h2>Insurance information</h2>
+        <div id="insurance-list" class="muted">Loading coverage…</div>
+      </div>
+
+      <div class="card">
         <h2>Billing &amp; payment summary</h2>
         <p id="billing-status" class="status" hidden></p>
         <p id="billing-error" class="error" hidden></p>
@@ -138,8 +143,6 @@
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
 
-    // ready() finishes the redirect: it trades the code for a token and
-    // restores that session on later visits. It rejects when nobody is signed in.
     FHIR.oauth2.ready()
       .then(function (client) {
         return client.patient.read().then(function (patient) {
@@ -177,26 +180,18 @@
       node.textContent = error && error.message ? error.message : String(error);
     }
 
-    // FHIR Patient.name is a list. Prefer the official name, then the first one.
-    // given and family are optional, so don't read them without checking.
     function formatName(patient) {
       var names = Array.isArray(patient.name) ? patient.name : [];
       var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
-      if (!name) {
-        return "Name not recorded";
-      }
-      if (name.text) {
-        return name.text;
-      }
+      if (!name) return "Name not recorded";
+      if (name.text) return name.text;
       var given = Array.isArray(name.given) ? name.given.join(" ") : "";
       var family = name.family || "";
       return (given + " " + family).trim() || "Name not recorded";
     }
 
     function formatAge(birthDate) {
-      if (!birthDate) {
-        return "Not recorded";
-      }
+      if (!birthDate) return "Not recorded";
       var parts = birthDate.split("-");
       var year = Number(parts[0]);
       var month = Number(parts[1] || 1) - 1;
@@ -209,10 +204,6 @@
       return age + " years";
     }
 
-    // Requests read-only billing resources (ExplanationOfBenefit, Claim, Coverage)
-    // for the signed-in patient ID; reads totals, codes, dates, coverage, and
-    // provider/org identifiers; shows a loading message, then renders billing
-    // items, a sandbox empty state, or a plain-language error without hiding identity.
     function loadBillingData(client, patientId) {
       var statusEl = document.getElementById("billing-status");
       var errorEl = document.getElementById("billing-error");
@@ -222,7 +213,7 @@
       errorEl.textContent = "";
       listEl.innerHTML = "";
       statusEl.hidden = false;
-      statusEl.textContent = "Loading billing and payment records…";
+      statusEl.textContent = "Loading billing, coverage, and payment records…";
 
       var id = patientId || client.getPatientId();
       if (!id) {
@@ -236,45 +227,34 @@
 
       return Promise.all([
         safeSearch(client, "ExplanationOfBenefit?" + query),
-        safeSearch(client, "Claim?" + query),
-        safeSearch(client, "Coverage?" + query)
+        safeSearch(client, "Coverage?" + query),
+        safeSearch(client, "Account?" + query)
       ]).then(function (results) {
         statusEl.hidden = true;
 
         var eobRes = results[0];
-        var claimRes = results[1];
-        var covRes = results[2];
-
-        var failed = [eobRes, claimRes, covRes].filter(function (r) { return !r.ok; });
-        var eobs = extractEntries(eobRes.bundle);
-        var claims = extractEntries(claimRes.bundle);
+        var covRes = results[1];
         var coverages = extractEntries(covRes.bundle);
 
-        if (failed.length === 3 && eobs.length === 0 && claims.length === 0) {
+        renderInsuranceList(client, coverages);
+
+        var eobs = extractEntries(eobRes.bundle);
+        if (!eobRes.ok && eobs.length === 0) {
           errorEl.hidden = false;
-          errorEl.textContent = "Could not load billing or EOB records from the sandbox server. Patient identity remains displayed above.";
+          errorEl.textContent = "Could not load ExplanationOfBenefit records from the sandbox server. Patient identity and coverage remain displayed above.";
           return;
         }
 
-        if (failed.length > 0 && eobs.length === 0 && claims.length === 0) {
-          errorEl.hidden = false;
-          errorEl.textContent = "Some billing endpoints were unavailable in this sandbox, and no billing records were returned.";
-          return;
-        }
-
-        var primaryRecords = eobs.length > 0 ? eobs : claims;
-        if (primaryRecords.length === 0) {
-          listEl.innerHTML = '<p class="muted">The sandbox patient has no matching billing or Explanation of Benefit (EOB) records.</p>';
+        if (eobs.length === 0) {
+          listEl.innerHTML = '<p class="muted">The sandbox patient has no matching Explanation of Benefit (EOB) records.</p>';
           return;
         }
 
         var planTypeText = formatPlanTypes(coverages);
-        renderBillingRecords(listEl, primaryRecords, eobs.length > 0 ? "EOB" : "Claim", planTypeText);
+        renderBillingRecords(listEl, eobs, "EOB", planTypeText);
       });
     }
 
-    // Requests a single FHIR read/search path for the active patient and reads
-    // resource entries or reports a non-fatal error so other queries still run.
     function safeSearch(client, resourcePath) {
       return client.request(resourcePath, { flat: true })
         .then(function (items) {
@@ -285,24 +265,80 @@
         });
     }
 
-    // Reads entry.resource from a FHIR Bundle or returns an array directly;
-    // the user sees a clean list of billing resources without raw bundle wrappers.
     function extractEntries(data) {
-      if (Array.isArray(data)) {
-        return data;
-      }
+      if (Array.isArray(data)) return data;
       if (data && Array.isArray(data.entry)) {
         return data.entry.map(function (e) { return e.resource; }).filter(Boolean);
       }
       return [];
     }
 
-    // Reads Coverage.type and Coverage.class to extract plan type labels;
-    // the user sees the insurance plan type or "Not recorded in sandbox".
-    function formatPlanTypes(coverages) {
-      if (!Array.isArray(coverages) || coverages.length === 0) {
-        return "Not recorded in sandbox";
+    function formatAddress(addr) {
+      if (!addr) return "Not recorded in sandbox";
+      if (addr.text) return addr.text;
+      var parts = [];
+      if (Array.isArray(addr.line) && addr.line.length) parts.push(addr.line.join(", "));
+      if (addr.city) parts.push(addr.city);
+      if (addr.state) parts.push(addr.state);
+      if (addr.postalCode) parts.push(addr.postalCode);
+      return parts.length ? parts.join(", ") : "Not recorded in sandbox";
+    }
+
+    function extractMemberId(cov) {
+      if (cov.subscriberId) return cov.subscriberId;
+      if (Array.isArray(cov.identifier) && cov.identifier.length) {
+        var idObj = cov.identifier.find(function (item) { return Boolean(item.value); });
+        if (idObj) return idObj.value;
       }
+      return "Not recorded in sandbox";
+    }
+
+    async function renderInsuranceList(client, coverages) {
+      var container = document.getElementById("insurance-list");
+      if (!Array.isArray(coverages) || coverages.length === 0) {
+        container.innerHTML = '<p class="muted">No Coverage records returned for this sandbox patient.</p>';
+        return;
+      }
+
+      var blocks = [];
+      for (var i = 0; i < coverages.length; i++) {
+        var cov = coverages[i];
+        var payorRef = Array.isArray(cov.payor) ? cov.payor[0] : null;
+        var payerName = (payorRef && payorRef.display) || "Not recorded in sandbox";
+        var payerAddress = "Not recorded in sandbox (Organization.Read not selected)";
+
+        if (payorRef && payorRef.reference) {
+          try {
+            var org = await client.request(payorRef.reference);
+            if (org && org.resourceType === "Organization") {
+              if (org.name) payerName = org.name;
+              if (Array.isArray(org.address) && org.address.length) {
+                payerAddress = formatAddress(org.address[0]);
+              }
+            }
+          } catch (e) {
+            // Keep payor.display and fallback address when Organization is restricted.
+          }
+        }
+
+        var memberId = extractMemberId(cov);
+        blocks.push(
+          '<div class="record-item">' +
+            '<dl>' +
+              '<dt>Insurance Name</dt><dd>' + escapeHtml(payerName) + '</dd>' +
+              '<dt>Insurance Address</dt><dd>' + escapeHtml(payerAddress) + '</dd>' +
+              '<dt>Member ID</dt><dd>' + escapeHtml(memberId) + '</dd>' +
+            '</dl>' +
+          '</div>'
+        );
+      }
+
+      container.className = "";
+      container.innerHTML = blocks.join("");
+    }
+
+    function formatPlanTypes(coverages) {
+      if (!Array.isArray(coverages) || coverages.length === 0) return "Not recorded in sandbox";
       var labels = [];
       coverages.forEach(function (cov) {
         if (cov.type && cov.type.text) {
@@ -324,21 +360,12 @@
     }
 
     function formatClassValue(val) {
-      if (!val) {
-        return "";
-      }
-      if (typeof val === "string" || typeof val === "number") {
-        return String(val);
-      }
-      if (typeof val === "object") {
-        return val.value || val.text || val.display || "";
-      }
+      if (!val) return "";
+      if (typeof val === "string" || typeof val === "number") return String(val);
+      if (typeof val === "object") return val.value || val.text || val.display || "";
       return "";
     }
 
-    // Reads key billing fields (claim number, date of service, CPT codes,
-    // payment amount, patient responsibility, identifiers) from each resource and
-    // renders readable rows with clear sandbox fallback text when absent.
     function renderBillingRecords(container, records, sourceType, planTypeText) {
       var sorted = records.slice().sort(function (a, b) {
         var da = getDosDate(a) || a.created || "";
@@ -353,9 +380,12 @@
 
         var claimNumber = getClaimNumber(res);
         var dos = getDosDate(res) || "Not recorded";
+        var totalCharge = getTotalBillCharge(res);
+        var deductible = getAdjudicationAmount(res, ["deductible"]);
+        var copay = getAdjudicationAmount(res, ["copay", "co-pay"]);
+        var coins = getAdjudicationAmount(res, ["coinsurance", "co-ins"]);
+        var insurancePay = getInsurancePay(res);
         var cptCodes = getCptCodes(res);
-        var totalPayment = getTotalPayment(res);
-        var patientResp = getPatientResponsibility(res);
         var ids = getIdentifiers(res);
 
         wrapper.innerHTML =
@@ -363,9 +393,12 @@
           '<strong>Claim Number:</strong> ' + escapeHtml(claimNumber) + '</p>' +
           '<dl>' +
             '<dt>Date of Service (DOS)</dt><dd>' + escapeHtml(dos) + '</dd>' +
+            '<dt>Total Bill Charge</dt><dd>' + escapeHtml(totalCharge) + '</dd>' +
+            '<dt>Deductible</dt><dd>' + escapeHtml(deductible) + '</dd>' +
+            '<dt>Co-pay</dt><dd>' + escapeHtml(copay) + '</dd>' +
+            '<dt>Co-ins</dt><dd>' + escapeHtml(coins) + '</dd>' +
+            '<dt>Insurance Pay</dt><dd>' + escapeHtml(insurancePay) + '</dd>' +
             '<dt>CPT / Procedure Codes</dt><dd>' + escapeHtml(cptCodes) + '</dd>' +
-            '<dt>Total Payment</dt><dd>' + escapeHtml(totalPayment) + '</dd>' +
-            '<dt>Patient Responsibility</dt><dd>' + escapeHtml(patientResp) + '</dd>' +
             '<dt>Plan Type</dt><dd>' + escapeHtml(planTypeText) + '</dd>' +
             '<dt>NPI / Identifiers</dt><dd>' + escapeHtml(ids) + '</dd>' +
             '<dt>Tax ID</dt><dd>Not recorded in sandbox</dd>' +
@@ -376,20 +409,14 @@
       });
     }
 
-    // Reads identifier values from ExplanationOfBenefit or Claim;
-    // the user sees the claim/EOB identifier or the FHIR resource id fallback.
     function getClaimNumber(res) {
       if (Array.isArray(res.identifier) && res.identifier.length > 0) {
         var withValue = res.identifier.find(function (id) { return Boolean(id.value); });
-        if (withValue) {
-          return withValue.value;
-        }
+        if (withValue) return withValue.value;
       }
       return res.id || "Not recorded";
     }
 
-    // Reads billablePeriod, servicedDate, or servicedPeriod from the resource;
-    // the user sees the service date or "Not recorded".
     function getDosDate(res) {
       if (res.billablePeriod && res.billablePeriod.start) {
         return res.billablePeriod.end
@@ -399,35 +426,83 @@
       if (Array.isArray(res.item)) {
         for (var i = 0; i < res.item.length; i++) {
           var item = res.item[i];
-          if (item.servicedDate) {
-            return item.servicedDate;
-          }
-          if (item.servicedPeriod && item.servicedPeriod.start) {
-            return item.servicedPeriod.start;
-          }
+          if (item.servicedDate) return item.servicedDate;
+          if (item.servicedPeriod && item.servicedPeriod.start) return item.servicedPeriod.start;
         }
       }
       return "";
     }
 
-    // Reads productOrService codings from line items;
-    // the user sees CPT/procedure codes and descriptions or "Not recorded".
-    function getCptCodes(res) {
-      if (!Array.isArray(res.item) || res.item.length === 0) {
-        return "Not recorded";
+    function getTotalBillCharge(res) {
+      if (Array.isArray(res.total)) {
+        var submitted = res.total.find(function (t) {
+          var code = ((t.category && t.category.coding && t.category.coding[0] && t.category.coding[0].code) || "").toLowerCase();
+          var text = ((t.category && t.category.text) || "").toLowerCase();
+          return code === "submitted" || code === "retail" || text.indexOf("charge") !== -1 || text.indexOf("submitted") !== -1;
+        }) || res.total[0];
+        if (submitted && submitted.amount && typeof submitted.amount.value === "number") {
+          return formatMoney(submitted.amount.value, submitted.amount.currency);
+        }
       }
+      var sum = 0;
+      var currency = "USD";
+      if (Array.isArray(res.item)) {
+        res.item.forEach(function (it) {
+          if (it.net && typeof it.net.value === "number") {
+            sum += it.net.value;
+            currency = it.net.currency || currency;
+          }
+        });
+      }
+      return sum > 0 ? formatMoney(sum, currency) : "Not recorded";
+    }
+
+    function getAdjudicationAmount(res, keywords) {
+      var sum = 0;
+      var currency = "USD";
+      var found = false;
+
+      function scan(list) {
+        if (!Array.isArray(list)) return;
+        list.forEach(function (adj) {
+          var coding = adj.category && Array.isArray(adj.category.coding) ? adj.category.coding[0] : null;
+          var code = ((coding && coding.code) || "").toLowerCase();
+          var text = ((adj.category && adj.category.text) || "").toLowerCase();
+          var matched = keywords.some(function (kw) {
+            return code.indexOf(kw) !== -1 || text.indexOf(kw) !== -1;
+          });
+          if (matched && adj.amount && typeof adj.amount.value === "number") {
+            sum += adj.amount.value;
+            currency = adj.amount.currency || currency;
+            found = true;
+          }
+        });
+      }
+
+      scan(res.adjudication);
+      if (Array.isArray(res.item)) {
+        res.item.forEach(function (item) { scan(item.adjudication); });
+      }
+      return found ? formatMoney(sum, currency) : "Not recorded";
+    }
+
+    function getInsurancePay(res) {
+      if (res.payment && res.payment.amount && typeof res.payment.amount.value === "number") {
+        return formatMoney(res.payment.amount.value, res.payment.amount.currency);
+      }
+      return getAdjudicationAmount(res, ["benefit", "paid"]);
+    }
+
+    function getCptCodes(res) {
+      if (!Array.isArray(res.item) || res.item.length === 0) return "Not recorded";
       var codes = [];
       res.item.forEach(function (item) {
         var pos = item.productOrService;
-        if (!pos) {
-          return;
-        }
+        if (!pos) return;
         if (Array.isArray(pos.coding) && pos.coding.length > 0) {
           pos.coding.forEach(function (c) {
             var label = c.code ? (c.code + (c.display ? " (" + c.display + ")" : "")) : (c.display || "");
-            if (label && codes.indexOf(label) === -1) {
-              codes.push(label);
-            }
+            if (label && codes.indexOf(label) === -1) codes.push(label);
           });
         } else if (pos.text && codes.indexOf(pos.text) === -1) {
           codes.push(pos.text);
@@ -436,33 +511,6 @@
       return codes.length > 0 ? codes.join(", ") : "Not recorded";
     }
 
-    // Reads payment.amount (and currency) on ExplanationOfBenefit;
-    // the user sees formatted payment amount + currency or "Not recorded".
-    function getTotalPayment(res) {
-      if (res.payment && res.payment.amount && typeof res.payment.amount.value === "number") {
-        return formatMoney(res.payment.amount.value, res.payment.amount.currency);
-      }
-      return "Not recorded";
-    }
-
-    // Reads patient responsibility totals/adjudications when present on EOB;
-    // the user sees formatted patient responsibility amount or "Not recorded".
-    function getPatientResponsibility(res) {
-      if (Array.isArray(res.total)) {
-        var patientTotal = res.total.find(function (t) {
-          var txt = (t.category && t.category.text ? t.category.text : "").toLowerCase();
-          var code = (t.category && Array.isArray(t.category.coding) && t.category.coding[0] && t.category.coding[0].code || "").toLowerCase();
-          return txt.indexOf("patient") !== -1 || code.indexOf("patient") !== -1 || code.indexOf("benefit") !== -1;
-        });
-        if (patientTotal && patientTotal.amount && typeof patientTotal.amount.value === "number") {
-          return formatMoney(patientTotal.amount.value, patientTotal.amount.currency);
-        }
-      }
-      return "Not recorded";
-    }
-
-    // Reads provider/organization references or identifiers when present;
-    // the user sees provider/organization details or "Not recorded in sandbox".
     function getIdentifiers(res) {
       var parts = [];
       if (res.provider && (res.provider.display || res.provider.reference)) {
