@@ -6,144 +6,66 @@
   <meta name="referrer" content="no-referrer">
   <title>Sign in | Patient Care App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 42rem; line-height: 1.5; color: #202043; background: #f6f6fe; }
-    main { background: #fff; border: 1px solid #dfdff0; border-radius: 1.2rem; padding: 1.5rem; display: grid; gap: 0.9rem; }
-    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
-    button { font: inherit; padding: 0.6rem 1rem; border-radius: 0.65rem; border: 0; background: #5940ce; color: #fff; font-weight: 650; cursor: pointer; }
-    button.secondary { background: #efecff; color: #423692; }
-    button:disabled { opacity: 0.6; cursor: default; }
-    .error { color: #8a1f1f; font-weight: 600; }
-    .muted { color: #545476; font-size: 0.95rem; }
-    a { color: #5940ce; font-weight: 650; }
-  </style>
 </head>
 <body>
   <main>
-    <h1 id="title">Provider sign-in · Patient Care App</h1>
-    <p id="status" class="muted">
-      Starting SMART authorization for your provider session. You will return to <code>./index.html</code>.
-    </p>
-    <div class="row">
-      <button id="provider-signin" type="button">Continue with Provider Sign-in</button>
-      <button id="browse" type="button" class="secondary">Browse patients (optional)</button>
-      <a href="./index.html">Back to Patient Care App</a>
-    </div>
-    <p id="error" class="error" role="alert"></p>
+    <h1>Starting provider sign-in…</h1>
+    <p>You are leaving this page for the SMART sandbox. Sign in as a provider, then you will return to Patient Care App.</p>
+    <p id="error" role="alert"></p>
   </main>
-
   <script>
     (function () {
-      const PICKER_ORIGIN = "https://patient-browser.smarthealthit.org";
-      const params = new URLSearchParams(window.location.search);
-      const launchParam = (params.get("launch") || "").trim();
-      const issParam = (params.get("iss") || "").trim();
-      const autoStart = params.get("auto") !== "0";
+      var params = new URLSearchParams(window.location.search);
+      var launchParam = (params.get("launch") || "").trim();
+      var issParam = (params.get("iss") || "").trim();
 
-      const titleEl = document.getElementById("title");
-      const statusEl = document.getElementById("status");
-      const errorEl = document.getElementById("error");
-      const browseBtn = document.getElementById("browse");
-      const signinBtn = document.getElementById("provider-signin");
+      // Provider EHR Launch uses the iss and launch token supplied by SMART Launcher.
+      // Provider Standalone Launch (slot 0 = 1) is only used when opening launch.html directly.
+      var launchOptions = [
+        1, "", "", "AUTO",
+        0, 0, 0,
+        "", "", "", "", "", "", "",
+        0, 1, ""
+      ];
 
-      function showError(msg) {
-        errorEl.textContent = msg || "";
+      var fallbackSandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
+        + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
+        + "/fhir";
+
+      var targetIss = issParam || fallbackSandboxIss;
+
+      var scopes = [
+        "openid",
+        "fhirUser",
+        "profile",
+        "offline_access",
+        "user/*.*",
+        "patient/*.*"
+      ];
+
+      if (launchParam) {
+        scopes.unshift("launch");
+      } else {
+        scopes.push("launch/patient", "launch/encounter");
       }
 
-      function buildAuthConfig() {
-        const targetIss = issParam || "https://launch.smarthealthit.org/v/r4/fhir";
-        const scopes = [
-          "openid",
-          "fhirUser",
-          "profile",
-          "offline_access",
-          "user/*.*",
-          "patient/*.*"
-        ];
-        if (launchParam) {
-          scopes.unshift("launch");
-        } else {
-          scopes.push("launch/patient", "launch/encounter");
-        }
+      var authConfig = {
+        clientId: "my_web_app",
+        scope: scopes.join(" "),
+        redirectUri: new URL("./index.html", window.location.href).href,
+        iss: targetIss
+      };
 
-        const config = {
-          clientId: "my_web_app",
-          scope: scopes.join(" "),
-          redirectUri: new URL("./index.html", window.location.href).href,
-          iss: targetIss
-        };
-        if (launchParam) config.launch = launchParam;
-        return config;
+      if (launchParam) {
+        authConfig.launch = launchParam;
       }
 
-      async function startProviderAuthorize() {
-        showError("");
-        signinBtn.disabled = true;
-        titleEl.textContent = "Starting sign-in…";
-        statusEl.textContent = "Redirecting to SMART sandbox for provider authorization…";
-        try {
-          await FHIR.oauth2.authorize(buildAuthConfig());
-        } catch (err) {
-          signinBtn.disabled = false;
-          titleEl.textContent = "Could not start sign-in";
-          showError((err && err.message) || "Please check SMART Launcher parameters and redirect URI.");
-        }
-      }
-
-      function choosePatient() {
-        const popup = window.open(
-          PICKER_ORIGIN + "/index.html?config=r4",
-          "patient-picker",
-          "width=1000,height=700"
-        );
-        if (!popup) {
-          showError("Popup was blocked. Allow popups for this site and try again.");
-          return;
-        }
-
-        browseBtn.disabled = true;
-        showError("");
-        statusEl.textContent = "Pick a synthetic patient in the popup, then submit to save preferred ID before provider sign-in.";
-
-        function cleanup() {
-          window.removeEventListener("message", onMessage);
-          try { popup.close(); } catch {}
-          browseBtn.disabled = false;
-        }
-
-        function onMessage(event) {
-          if (event.origin !== PICKER_ORIGIN || !event.data) return;
-          if (event.data.type === "ready") {
-            popup.postMessage({
-              type: "config",
-              data: { submitStrategy: "manual", outputMode: "id-list" }
-            }, PICKER_ORIGIN);
-            return;
-          }
-          if (event.data.type !== "result" && event.data.type !== "close") return;
-
-          cleanup();
-          const patientId = String(event.data.data || "").split(",")[0].trim();
-          if (!patientId) {
-            statusEl.textContent = "No patient selected.";
-            return;
-          }
-
-          sessionStorage.setItem("pca_preferred_patient_id", patientId);
-          statusEl.textContent = "Selected Patient/" + patientId + ". Starting provider sign-in…";
-          startProviderAuthorize();
-        }
-
-        window.addEventListener("message", onMessage);
-      }
-
-      signinBtn.addEventListener("click", startProviderAuthorize);
-      browseBtn.addEventListener("click", choosePatient);
-
-      // Only auto-redirect when SMART Launcher passes iss/launch; direct visits can choose provider or browse.
-      if (autoStart && (issParam || launchParam)) {
-        startProviderAuthorize();
-      }
+      // authorize() redirects the browser. Code after it does not run
+      // unless the sandbox cannot be reached.
+      FHIR.oauth2.authorize(authConfig).catch(function (error) {
+        document.querySelector("h1").textContent = "Could not start sign-in";
+        document.getElementById("error").textContent = error && error.message ? error.message : String(error);
+      });
     })();
   </script>
 </body>
