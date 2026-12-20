@@ -4,17 +4,320 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Provider Sign in | Patient Care App</title>
+  <title>Provider Sign in | Patient Care Smart App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <style>
+    :root {
+      --navy: #0f1b33;
+      --navy-light: #1e3152;
+      --blue: #13639c;
+      --teal: #14a89e;
+      --brand-grad: linear-gradient(135deg, #13639c 0%, #1687a7 48%, #14a89e 100%);
+      --brand-grad-hover: linear-gradient(135deg, #0f5284 0%, #12738f 48%, #0f9188 100%);
+      --bg-accent:
+        radial-gradient(circle at 15% 10%, #dff2f4 0%, transparent 45%),
+        radial-gradient(circle at 85% 15%, #e1eef9 0%, transparent 45%),
+        #eef4f8;
+      --well: #f4f8fb;
+      --border: #d5e3ec;
+      --muted: #546881;
+      --error: #b91c1c;
+
+      --shadow-card:
+        0 1px 0 rgba(255, 255, 255, 0.95) inset,
+        0 18px 38px -10px rgba(15, 27, 51, 0.12),
+        0 6px 14px -4px rgba(19, 99, 156, 0.08),
+        0 1px 3px rgba(15, 27, 51, 0.05);
+      --shadow-well:
+        inset 0 2px 5px rgba(15, 27, 51, 0.07),
+        inset 0 1px 2px rgba(15, 27, 51, 0.04),
+        0 1px 0 rgba(255, 255, 255, 0.9);
+      --shadow-btn:
+        0 1px 0 rgba(255, 255, 255, 0.35) inset,
+        0 4px 0 #0c5269,
+        0 7px 14px rgba(19, 99, 156, 0.25);
+      --shadow-btn-sec:
+        0 1px 0 #ffffff inset,
+        0 3px 0 #c3d4e0,
+        0 5px 10px rgba(15, 27, 51, 0.07);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg-accent);
+      color: var(--navy);
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      line-height: 1.5;
+    }
+
+    main.launch-card {
+      width: 100%;
+      max-width: 30rem;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfdfe 100%);
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+      padding: 2.3rem 2rem 2rem;
+      box-shadow: var(--shadow-card);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    main.launch-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: var(--brand-grad);
+    }
+
+    /* 3D Brand Logo Tile */
+    .logo-tile-3d {
+      width: 5.2rem;
+      height: 5.2rem;
+      margin: 0 auto 0.9rem;
+      border-radius: 1.35rem;
+      background: linear-gradient(145deg, #ffffff, #e9f3f8);
+      border: 1px solid #d2e4ef;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        0 12px 24px -6px rgba(19, 99, 156, 0.2),
+        0 2px 0 #ffffff inset,
+        0 -2px 5px rgba(19, 99, 156, 0.06) inset;
+    }
+
+    .logo-tile-3d svg {
+      width: 3.6rem;
+      height: 3.6rem;
+      filter: drop-shadow(0 2px 3px rgba(19, 99, 156, 0.18));
+    }
+
+    .ecg-pulse {
+      stroke-dasharray: 80;
+      stroke-dashoffset: 160;
+      animation: pulseDash 2.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseDash {
+      0% { stroke-dashoffset: 160; opacity: 0.75; }
+      50% { stroke-dashoffset: 0; opacity: 1; }
+      100% { stroke-dashoffset: -160; opacity: 0.75; }
+    }
+
+    .brand-wordmark {
+      margin-bottom: 1.35rem;
+      line-height: 1.15;
+    }
+
+    .brand-wordmark .brand-main {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--navy);
+      display: block;
+    }
+
+    .brand-wordmark .brand-sub {
+      font-size: 0.98rem;
+      font-weight: 650;
+      background: var(--brand-grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: var(--teal);
+    }
+
+    /* 3D Spinner */
+    .spinner-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 0.4rem 0 1.05rem;
+    }
+
+    .spinner-3d {
+      width: 2.6rem;
+      height: 2.6rem;
+      border-radius: 50%;
+      border: 3.5px solid #dceaf2;
+      border-top-color: var(--blue);
+      border-right-color: var(--teal);
+      animation: spin 0.9s linear infinite;
+      box-shadow: 0 3px 8px rgba(19, 99, 156, 0.14);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      font-weight: 750;
+      margin: 0 0 0.75rem;
+      color: var(--navy);
+      letter-spacing: -0.01em;
+    }
+
+    /* Recessed 3D Status Well */
+    .status-well {
+      background: var(--well);
+      border: 1px solid #d7e5ef;
+      border-radius: 0.75rem;
+      padding: 0.85rem 1rem;
+      box-shadow: var(--shadow-well);
+      margin-bottom: 0.5rem;
+    }
+
+    #status {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    #error {
+      margin: 0.85rem 0 0;
+      padding: 0.75rem 0.95rem;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 0.65rem;
+      color: var(--error);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: left;
+      word-break: break-word;
+    }
+
+    #error:empty {
+      display: none;
+    }
+
+    .actions {
+      margin-top: 1.15rem;
+      display: flex;
+      justify-content: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .actions[hidden] {
+      display: none;
+    }
+
+    button, a.btn-link {
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 650;
+      padding: 0.55rem 1.05rem;
+      border-radius: 0.6rem;
+      border: none;
+      background: var(--brand-grad);
+      color: #ffffff;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: var(--shadow-btn);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+
+    button:hover, a.btn-link:hover {
+      background: var(--brand-grad-hover);
+      filter: brightness(1.03);
+    }
+
+    button:active, a.btn-link:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0c5269;
+    }
+
+    a.btn-link.secondary {
+      background: linear-gradient(180deg, #ffffff 0%, #eaf1f6 100%);
+      color: var(--navy);
+      border: 1px solid #c8d9e5;
+      box-shadow: var(--shadow-btn-sec);
+    }
+
+    .smart-badge {
+      margin-top: 1.2rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .smart-badge::before {
+      content: "";
+      width: 0.45rem;
+      height: 0.45rem;
+      border-radius: 50%;
+      background: var(--teal);
+      box-shadow: 0 0 0 3px rgba(20, 168, 158, 0.2);
+    }
+  </style>
 </head>
 <body>
-  <main>
+  <main class="launch-card">
+    <div class="logo-tile-3d" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="pcLaunchGrad" x1="6" y1="10" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#135d94"/>
+            <stop offset="50%" stop-color="#1585a3"/>
+            <stop offset="100%" stop-color="#14ad9e"/>
+          </linearGradient>
+        </defs>
+        <!-- Heart Contour -->
+        <path d="M12 31C8.5 23.5 10.5 14 19 12.5C24.5 11.5 29.2 14.5 32 18.8C34.8 14.5 39.5 11.5 45 12.5C53.5 14 55.5 23.5 52 31" stroke="url(#pcLaunchGrad)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M14.5 37.5L32 54.5L49.5 37.5" stroke="url(#pcLaunchGrad)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- Medical Cross Inside -->
+        <path d="M27.5 24V19.5C27.5 18.4 28.4 17.5 29.5 17.5H34.5C35.6 17.5 36.5 18.4 36.5 19.5V24H41C42.1 24 43 24.9 43 26V28.5" stroke="url(#pcLaunchGrad)" stroke-width="2.7" stroke-linecap="round"/>
+        <path d="M21 28.5V26C21 24.9 21.9 24 23 24H25" stroke="url(#pcLaunchGrad)" stroke-width="2.7" stroke-linecap="round"/>
+        <path d="M27.5 38V42.5C27.5 43.6 28.4 44.5 29.5 44.5H34.5C35.6 44.5 36.5 43.6 36.5 42.5V38" stroke="url(#pcLaunchGrad)" stroke-width="2.7" stroke-linecap="round"/>
+        <!-- Animated ECG Pulse Line -->
+        <path class="ecg-pulse" d="M9.5 32.5H23.5L26.8 25L31.5 39.5L35.2 29.5L37.5 32.5H54.5" stroke="url(#pcLaunchGrad)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <div class="brand-wordmark">
+      <span class="brand-main">Patient Care</span>
+      <span class="brand-sub">Smart App</span>
+    </div>
+
+    <div id="spinner" class="spinner-wrap" aria-hidden="true">
+      <div class="spinner-3d"></div>
+    </div>
+
     <h1>Starting provider sign-in…</h1>
-    <p id="status">You are leaving this page for the SMART sandbox. Sign in as the provider, then pick a patient in the app.</p>
+
+    <div class="status-well">
+      <p id="status">You are leaving this page for the SMART sandbox. Sign in as the provider, then pick a patient in the app.</p>
+    </div>
+
     <p id="error"></p>
+
+    <div id="fallback-actions" class="actions" hidden>
+      <button id="retry-btn" type="button">Retry Sign-In</button>
+      <a href="./index.html" class="btn-link secondary">Back to Dashboard</a>
+    </div>
+
+    <div class="smart-badge">SMART on FHIR R4 Secure Handshake</div>
   </main>
+
   <script>
     (function () {
+      document.getElementById("retry-btn").addEventListener("click", function () {
+        window.location.reload();
+      });
+
       // Clear any cached SMART session state from previous launches
       try {
         sessionStorage.clear();
@@ -75,8 +378,10 @@
       }
 
       FHIR.oauth2.authorize(authConfig).catch(function (error) {
+        document.getElementById("spinner").style.display = "none";
         document.querySelector("h1").textContent = "Could not start provider sign-in";
         document.getElementById("error").textContent = error.message || String(error);
+        document.getElementById("fallback-actions").hidden = false;
       });
     })();
   </script>
