@@ -10,56 +10,31 @@
 <body>
   <main>
     <h1>Starting sign-in…</h1>
-    <p id="status">
-      You are leaving this page for the SMART sandbox. Sign in with your provider account, then you will return to Patient Care App.
-    </p>
+    <p id="status">Redirecting to SMART sandbox…</p>
     <p id="error" role="alert"></p>
   </main>
   <script>
     (async function () {
       const params = new URLSearchParams(window.location.search);
-      const launchParam = params.get("launch");
-      const issParam = params.get("iss");
-      const simParam = params.get("sim");
+      const launch = (params.get("launch") || "").trim();
+      const iss = (params.get("iss") || "").trim() || "https://launch.smarthealthit.org/v/r4/fhir";
+      const scopes = launch
+        ? ["launch", "openid", "fhirUser", "profile", "offline_access", "user/*.*", "patient/*.*"]
+        : ["openid", "fhirUser", "profile", "offline_access", "launch/patient", "launch/encounter", "user/*.*", "patient/*.*"];
 
-      const defaultIss = simParam
-        ? "https://launch.smarthealthit.org/v/r4/sim/" + encodeURIComponent(simParam) + "/fhir"
-        : "https://launch.smarthealthit.org/v/r4/fhir";
-
-      const targetIss = issParam || defaultIss;
-
-      const scopes = [
-        "openid",
-        "fhirUser",
-        "profile",
-        "offline_access",
-        "user/*.*",
-        "patient/*.*"
-      ];
-
-      if (launchParam) {
-        scopes.unshift("launch");
-      } else {
-        scopes.push("launch/patient", "launch/encounter");
-      }
-
-      const authConfig = {
+      const config = {
         clientId: "my_web_app",
         scope: scopes.join(" "),
         redirectUri: new URL("./index.html", window.location.href).href,
-        iss: targetIss
+        iss
       };
-
-      if (launchParam) {
-        authConfig.launch = launchParam;
-      }
+      if (launch) config.launch = launch;
 
       try {
-        await FHIR.oauth2.authorize(authConfig);
+        await FHIR.oauth2.authorize(config);
       } catch (err) {
         document.querySelector("h1").textContent = "Could not start sign-in";
-        document.getElementById("error").textContent =
-          (err && err.message) ? err.message : "Please try again. Check the sandbox connection and redirect URI.";
+        document.getElementById("error").textContent = err?.message || "Check launch parameters and redirect URI.";
       }
     })();
   </script>
