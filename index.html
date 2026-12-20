@@ -1,90 +1,60 @@
-<script>
-async function loadBillingExample() {
-  const error = document.getElementById("error");
-
-  try {
-    const response = await fetch("./eob-example.json");
-    if (!response.ok) throw new Error("Could not load EOB example.");
-
-    const eob = await response.json();
-
-    if (eob.resourceType !== "ExplanationOfBenefit") {
-      throw new Error("Expected an ExplanationOfBenefit resource.");
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hospital Billing Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 0 16px;
+      background: #f1f5f9;
+      color: #1e293b;
     }
-
-    document.getElementById("signed-out").hidden = true;
-    document.getElementById("record").hidden = false;
-    document.getElementById("sign-out").hidden = true;
-    document.getElementById("page-heading").textContent =
-      "Billing & payment record — HL7 sample";
-
-    const patient = (eob.contained || [])
-      .find(r => r.resourceType === "Patient");
-
-    const name = patient?.name?.[0];
-
-    document.getElementById("name").textContent = name
-      ? name.text || [...(name.given || []), name.family || ""].join(" ").trim()
-      : eob.patient?.display || "Not included";
-
-    document.getElementById("gender").textContent =
-      patient?.gender || "Not included";
-    document.getElementById("birth-date").textContent =
-      patient?.birthDate || "Not included";
-    document.getElementById("age").textContent = "Not calculated";
-
-    document.getElementById("insurance-list").textContent =
-      eob.insurer?.display || eob.insurer?.reference || "Not included";
-
-    document.getElementById("billing-status").hidden = true;
-
-    const list = document.getElementById("billing-list");
-    list.replaceChildren();
-
-    function addField(label, value) {
-      const p = document.createElement("p");
-      p.textContent = label + ": " + (value ?? "Not recorded");
-      list.appendChild(p);
+    section {
+      background: white;
+      padding: 20px;
+      margin: 16px 0;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
     }
+    h1, h2 { color: #155e75; }
+    #error { color: red; }
+  </style>
+</head>
+<body>
+  <h1 id="page-heading">Hospital Billing Dashboard</h1>
 
-    function money(amount) {
-      return typeof amount?.value === "number"
-        ? amount.value.toFixed(2) + " " + (amount.currency || "")
-        : "Not recorded";
-    }
+  <section id="signed-out" hidden></section>
 
-    addField("EOB ID", eob.id);
-    addField("Status", eob.status);
-    addField("Service date", eob.billablePeriod?.start ||
-      eob.item?.[0]?.servicedDate);
+  <div id="record" hidden>
+    <section>
+      <h2>Patient Information</h2>
+      <p>Name: <span id="name"></span></p>
+      <p>Gender: <span id="gender"></span></p>
+      <p>Birth date: <span id="birth-date"></span></p>
+      <p>Age: <span id="age"></span></p>
+    </section>
 
-    for (const total of eob.total || []) {
-      const category = total.category?.text ||
-        total.category?.coding?.[0]?.display ||
-        total.category?.coding?.[0]?.code || "Total";
-      addField(category, money(total.amount));
-    }
+    <section>
+      <h2>Insurance</h2>
+      <p id="insurance-list"></p>
+    </section>
 
-    addField("Payment", money(eob.payment?.amount));
+    <section>
+      <h2>Billing Information</h2>
+      <p id="billing-status" hidden></p>
+      <div id="billing-list"></div>
+    </section>
 
-    for (const item of eob.item || []) {
-      const service = item.productOrService;
-      addField("Service", service?.text ||
-        service?.coding?.[0]?.display ||
-        service?.coding?.[0]?.code);
+    <a id="sign-out" href="./" hidden>Home</a>
+  </div>
 
-      for (const adj of item.adjudication || []) {
-        addField(
-          adj.category?.text || adj.category?.coding?.[0]?.code || "Adjudication",
-          money(adj.amount)
-        );
-      }
-    }
-  } catch (err) {
-    error.hidden = false;
-    error.textContent = err.message;
-  }
-}
+  <p id="error" hidden></p>
 
-loadBillingExample();
-</script>
+  <!-- Paste your existing loadBillingExample script here -->
+
+</body>
+</html>
