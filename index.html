@@ -78,10 +78,7 @@
       font-weight: 500;
     }
     button:hover { background: var(--primary-hover); }
-    button.secondary {
-      background: #e2e8f0;
-      color: var(--text);
-    }
+    button.secondary { background: #e2e8f0; color: var(--text); }
     button.secondary:hover { background: #cbd5e1; }
     ul.clean-list { margin: 0; padding-left: 1.2rem; max-height: 15rem; overflow-y: auto; }
     ul.clean-list li { margin-bottom: 0.35rem; }
@@ -113,6 +110,15 @@
       margin-right: 0.35rem;
       font-weight: 600;
     }
+    .token-box {
+      font-family: ui-monospace, monospace;
+      font-size: 0.8rem;
+      background: #f1f5f9;
+      padding: 0.6rem;
+      border-radius: 0.375rem;
+      word-break: break-all;
+      margin-top: 0.5rem;
+    }
     .reminder-banner {
       background: var(--warn-bg);
       border: 1px solid var(--warn-border);
@@ -140,22 +146,26 @@
         <span id="provider-badge" class="muted">Provider Portal</span>
       </div>
       <div id="auth-actions" hidden>
+        <button id="toggle-token" type="button" class="secondary">Token Info</button>
         <button id="sign-out" type="button" class="secondary">Sign out</button>
       </div>
     </header>
 
-    <!-- Signed-out view -->
-    <section id="signed-out" class="card">
-      <h2>Provider Sign-In Required</h2>
-      <p>Sign in with your Practitioner credentials to search patients, review Dates of Service (DOS) and clinical trends, schedule follow-up appointments, and generate an International Patient Summary (IPS) SMART Health Link.</p>
-      <p>
-        <a href="./launch.html"><button type="button">Sign in as Provider</button></a>
-      </p>
+    <section id="token-panel" class="card" hidden>
+      <h2>OAuth2 Session & Token Details</h2>
+      <div id="token-details" class="token-box"></div>
     </section>
 
-    <!-- Signed-in workspace -->
+    <section id="signed-out" class="card">
+      <h2>Provider Sign-In Required</h2>
+      <p>Sign in as a Practitioner to search patients by name or age, review all Dates of Service (DOS) and clinical charts, schedule follow-up appointments with reminders, and generate a SMART Health Link QR code.</p>
+      <ul>
+        <li><a href="./launch.html">Sign in as Provider</a></li>
+        <li><a href="./health.html">Health check</a></li>
+      </ul>
+    </section>
+
     <div id="workspace" hidden>
-      <!-- Patient Search & Picker -->
       <section class="card">
         <h2>1. Find & Select Patient</h2>
         <form id="patient-search-form" class="search-bar">
@@ -176,9 +186,7 @@
         <ul id="patient-list" class="patient-results"></ul>
       </section>
 
-      <!-- Selected Patient Clinical Dashboard -->
       <div id="record" hidden>
-        <!-- Next Appointment Reminder Banner -->
         <div id="next-reminder" class="reminder-banner" hidden>
           <div>
             <strong>Upcoming Appointment Reminder:</strong>
@@ -187,17 +195,15 @@
           <button id="download-ics" type="button" class="secondary">Download .ics Reminder</button>
         </div>
 
-        <!-- Patient Demographics -->
         <section class="card">
           <h2>2. Patient Overview</h2>
           <p id="identity" style="font-size: 1.05rem; font-weight: 600; margin: 0;"></p>
         </section>
 
-        <!-- Dates of Service (Encounters) & Disease/Clinical Chart -->
         <div class="grid-2">
           <section class="card">
             <h2>Dates of Service (DOS / Encounters)</h2>
-            <p class="muted" style="margin-top:0;">All recorded clinical visits sorted from newest to oldest.</p>
+            <p class="muted" style="margin-top:0;">All recorded clinical visits sorted newest to oldest.</p>
             <ul id="encounters" class="clean-list"></ul>
           </section>
 
@@ -214,7 +220,6 @@
           </section>
         </div>
 
-        <!-- Clinical Summary Sections with DOS -->
         <div class="grid-2">
           <section class="card">
             <h2>Problems / Conditions</h2>
@@ -242,7 +247,6 @@
           <ul id="results" class="clean-list"></ul>
         </section>
 
-        <!-- Appointment Scheduling & Follow-up Reminders -->
         <section class="card">
           <h2>3. Schedule Follow-up & Reminders</h2>
           <form id="appointment-form" class="search-bar">
@@ -271,10 +275,9 @@
           <ul id="appointments-list" class="clean-list"></ul>
         </section>
 
-        <!-- SMART Health Link & QR Code (IPS) -->
         <section class="card">
           <h2>4. Share International Patient Summary (SMART Health Link)</h2>
-          <p class="muted">Encrypts this patient's International Patient Summary (IPS) and hosts it on the public SHL demo server so the patient or Care Team can scan the QR code right away.</p>
+          <p class="muted">Creates an encrypted SMART Health Link (IPS Bundle) hosted on the public SHL demo server so you can scan the QR code right away.</p>
           <p><button id="share" type="button">Create SMART Health Link & QR Code</button></p>
           <p id="share-status" class="muted"></p>
           <textarea id="share-link" hidden readonly></textarea>
@@ -291,6 +294,7 @@
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
 
     var fhirClient = null;
+    var accessToken = "";
     var currentProvider = null;
     var summary = null;
     var trendChartInstance = null;
@@ -303,9 +307,14 @@
         if (cameBackFromAuth) showError(error);
       });
 
+    document.getElementById("toggle-token").addEventListener("click", function () {
+      var panel = document.getElementById("token-panel");
+      panel.hidden = !panel.hidden;
+    });
+
     document.getElementById("sign-out").addEventListener("click", function () {
       sessionStorage.clear();
-      location.href = "./";
+      location.href = "./index.html";
     });
 
     document.getElementById("patient-search-form").addEventListener("submit", function (event) {
@@ -339,34 +348,57 @@
       });
     });
 
-    // 1. Initialize provider workspace after SMART login
     async function initProviderApp(client) {
       fhirClient = client;
+      var tokenResp = (client.state && client.state.tokenResponse) || {};
+      accessToken = tokenResp.access_token || "";
+
+      if (!accessToken) {
+        throw new Error("Missing OAuth2 access_token in session. Please click 'Sign in as Provider' to start a fresh authorization flow.");
+      }
+
+      // Clean single-use OAuth `code` and `state` from the address bar so page refresh doesn't fail
+      if (cameBackFromAuth && window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
       document.getElementById("signed-out").hidden = true;
       document.getElementById("workspace").hidden = false;
       document.getElementById("auth-actions").hidden = false;
 
-      // Read signed-in Practitioner identity if available
+      // Populate Token Info panel
+      document.getElementById("token-details").innerHTML =
+        "<strong>Server (iss):</strong> " + escapeHtml(client.state.serverUrl || "") + "<br>" +
+        "<strong>Scopes:</strong> " + escapeHtml(tokenResp.scope || "") + "<br>" +
+        "<strong>fhirUser:</strong> " + escapeHtml((client.user && client.user.fhirUser) || "N/A") + "<br>" +
+        "<strong>Access Token:</strong> " + escapeHtml(accessToken.slice(0, 36)) + "… (active)";
+
+      // Read signed-in Practitioner resource using fhirclient's user helper
       try {
-        if (client.user && client.user.fhirUser) {
-          currentProvider = await client.request(client.user.fhirUser);
+        if (client.user && client.user.read) {
+          currentProvider = await client.user.read();
           document.getElementById("provider-badge").textContent =
-            "Signed in as: " + formatName(currentProvider) + " (" + currentProvider.resourceType + ")";
+            "Provider: " + formatName(currentProvider) + " (" + currentProvider.resourceType + "/" + currentProvider.id + ")";
         }
       } catch (e) {
-        document.getElementById("provider-badge").textContent = "Signed in (Provider Sandbox)";
+        document.getElementById("provider-badge").textContent = "Signed in (Provider Token Active)";
       }
 
-      // Load initial patient directory
       await searchPatients();
 
-      // If launched with an EHR patient context already selected, load that patient immediately
       if (client.patient && client.patient.id) {
         selectPatient(client.patient.id);
       }
     }
 
-    // 2. Search patients by Name and/or Age (supports exact age like "45" or range like "30-50")
+    // Authenticated FHIR request wrapper ensuring Bearer token header is always attached
+    function fhirGet(path) {
+      return fhirClient.request({
+        url: path,
+        headers: accessToken ? { Authorization: "Bearer " + accessToken } : {}
+      });
+    }
+
     async function searchPatients() {
       if (!fhirClient) return;
       var nameQuery = document.getElementById("search-name").value.trim();
@@ -381,7 +413,6 @@
 
       var ageFilter = parseAgeFilter(ageQuery);
       if (ageFilter) {
-        // Convert age range to FHIR birthDate bounds
         var today = new Date();
         var maxBirthYear = today.getFullYear() - ageFilter.min;
         var minBirthYear = today.getFullYear() - ageFilter.max - 1;
@@ -391,12 +422,11 @@
       }
 
       try {
-        var bundle = await fhirClient.request("Patient?" + queryParts.join("&"));
+        var bundle = await fhirGet("Patient?" + queryParts.join("&"));
         var patients = ((bundle && bundle.entry) || [])
           .map(function (e) { return e.resource; })
           .filter(Boolean);
 
-        // Client-side exact age refinement to guarantee accurate age filtering
         if (ageFilter) {
           patients = patients.filter(function (p) {
             var age = calculateAgeNumber(p.birthDate);
@@ -428,4 +458,632 @@
     }
 
     function renderPatientList(patients) {
-      var list = document.getElementById("patient-list
+      var list = document.getElementById("patient-list");
+      list.textContent = "";
+      if (!patients.length) {
+        var li = document.createElement("li");
+        li.textContent = "No matching patients found.";
+        list.appendChild(li);
+        return;
+      }
+      patients.forEach(function (patient) {
+        var li = document.createElement("li");
+        var info = document.createElement("div");
+        info.innerHTML = "<strong>" + escapeHtml(formatName(patient)) + "</strong> · "
+          + escapeHtml(patient.gender || "unknown") + " · DOB: "
+          + escapeHtml(patient.birthDate || "N/A") + " (" + escapeHtml(formatAge(patient.birthDate)) + ")";
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "View Chart";
+        btn.addEventListener("click", function () { selectPatient(patient.id); });
+        li.appendChild(info);
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+    }
+
+    async function selectPatient(patientId) {
+      document.getElementById("share-link").hidden = true;
+      document.getElementById("qr").style.display = "none";
+      document.getElementById("share-status").textContent = "";
+      document.getElementById("appt-status").textContent = "";
+
+      try {
+        var rows = await Promise.all([
+          fhirGet("Patient/" + encodeURIComponent(patientId)),
+          searchByPatient("Encounter", patientId, 100),
+          searchByPatient("Condition", patientId, 100),
+          searchByPatient("AllergyIntolerance", patientId, 50),
+          searchByPatient("MedicationRequest", patientId, 100),
+          searchByPatient("Immunization", patientId, 50),
+          searchByPatient("Observation", patientId, 200),
+          searchByPatient("Appointment", patientId, 50)
+        ]);
+
+        summary = {
+          patient: rows[0],
+          encounters: sortByDateDesc(rows[1], getResourceDate),
+          problems: sortByDateDesc(rows[2], getResourceDate),
+          allergies: sortByDateDesc(rows[3], getResourceDate),
+          medications: sortByDateDesc(rows[4], getResourceDate),
+          immunizations: sortByDateDesc(rows[5], getResourceDate),
+          results: sortByDateDesc(rows[6], getResourceDate),
+          appointments: mergeWithLocalAppointments(patientId, rows[7])
+        };
+
+        showSummary(summary);
+      } catch (error) {
+        showError(error);
+      }
+    }
+
+    function searchByPatient(type, patientId, count) {
+      var paramName = type === "Appointment" ? "actor" : "patient";
+      return fhirGet(type + "?" + paramName + "=" + encodeURIComponent(patientId) + "&_count=" + (count || 50))
+        .then(function (bundle) {
+          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+        })
+        .catch(function () { return []; });
+    }
+
+    function showSummary(data) {
+      var recordNode = document.getElementById("record");
+      recordNode.hidden = false;
+
+      var patient = data.patient;
+      document.getElementById("identity").textContent = [
+        formatName(patient),
+        "ID: " + patient.id,
+        patient.gender || "gender not recorded",
+        "DOB: " + (patient.birthDate || "not recorded"),
+        formatAge(patient.birthDate)
+      ].join(" · ");
+
+      fillListWithDos("encounters", data.encounters, function (enc) {
+        var typeName = (enc.type && enc.type[0] && codeText(enc.type[0])) || (enc.class && enc.class.code) || "Clinical Visit";
+        return typeName + (enc.status ? " (" + enc.status + ")" : "");
+      });
+
+      fillListWithDos("problems", data.problems, function (item) {
+        var status = item.clinicalStatus && codeText(item.clinicalStatus);
+        return codeText(item.code) + (status ? " [" + status + "]" : "");
+      });
+
+      fillListWithDos("allergies", data.allergies, function (item) {
+        return codeText(item.code);
+      });
+
+      fillListWithDos("medications", data.medications, function (item) {
+        return medicationName(item) + (item.status ? " (" + item.status + ")" : "");
+      });
+
+      fillListWithDos("immunizations", data.immunizations, function (item) {
+        return codeText(item.vaccineCode);
+      });
+
+      fillListWithDos("results", data.results, resultLine);
+
+      buildClinicalChartData(data.results);
+      renderAppointments(data.appointments);
+      recordNode.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function fillListWithDos(id, items, labelFn) {
+      var list = document.getElementById(id);
+      list.textContent = "";
+      if (!items.length) {
+        var empty = document.createElement("li");
+        empty.textContent = "None recorded";
+        list.appendChild(empty);
+        return;
+      }
+      items.forEach(function (item) {
+        var li = document.createElement("li");
+        var dos = formatDos(getResourceDate(item));
+        if (dos) {
+          var badge = document.createElement("span");
+          badge.className = "dos-badge";
+          badge.textContent = "DOS: " + dos;
+          li.appendChild(badge);
+        }
+        li.appendChild(document.createTextNode(labelFn(item) || "Unnamed"));
+        list.appendChild(li);
+      });
+    }
+
+    function buildClinicalChartData(observations) {
+      metricSeriesMap = {};
+
+      observations.forEach(function (obs) {
+        var dateStr = getResourceDate(obs);
+        if (!dateStr) return;
+        var label = codeText(obs.code) || "Observation";
+
+        if (obs.valueQuantity && typeof obs.valueQuantity.value === "number") {
+          var unit = obs.valueQuantity.unit ? " (" + obs.valueQuantity.unit + ")" : "";
+          var key = label + unit;
+          if (!metricSeriesMap[key]) metricSeriesMap[key] = [];
+          metricSeriesMap[key].push({ date: dateStr, value: obs.valueQuantity.value });
+        }
+
+        if (Array.isArray(obs.component)) {
+          obs.component.forEach(function (comp) {
+            if (comp.valueQuantity && typeof comp.valueQuantity.value === "number") {
+              var compName = codeText(comp.code) || label;
+              var cUnit = comp.valueQuantity.unit ? " (" + comp.valueQuantity.unit + ")" : "";
+              var cKey = compName + cUnit;
+              if (!metricSeriesMap[cKey]) metricSeriesMap[cKey] = [];
+              metricSeriesMap[cKey].push({ date: dateStr, value: comp.valueQuantity.value });
+            }
+          });
+        }
+      });
+
+      var select = document.getElementById("metric-select");
+      select.textContent = "";
+      var metricKeys = Object.keys(metricSeriesMap).sort(function (a, b) {
+        return metricSeriesMap[b].length - metricSeriesMap[a].length;
+      });
+
+      var emptyMsg = document.getElementById("chart-empty");
+      var canvas = document.getElementById("trend-chart");
+
+      if (!metricKeys.length) {
+        emptyMsg.hidden = false;
+        canvas.style.display = "none";
+        return;
+      }
+
+      emptyMsg.hidden = true;
+      canvas.style.display = "block";
+      metricKeys.forEach(function (key) {
+        var opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = key + " — " + metricSeriesMap[key].length + " DOS point(s)";
+        select.appendChild(opt);
+      });
+
+      renderTrendChart(metricKeys[0]);
+    }
+
+    function renderTrendChart(metricKey) {
+      var points = (metricSeriesMap[metricKey] || []).slice().sort(function (a, b) {
+        return new Date(a.date) - new Date(b.date);
+      });
+
+      var ctx = document.getElementById("trend-chart").getContext("2d");
+      if (trendChartInstance) trendChartInstance.destroy();
+
+      trendChartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: points.map(function (p) { return formatDos(p.date); }),
+          datasets: [{
+            label: metricKey,
+            data: points.map(function (p) { return p.value; }),
+            borderColor: "#0f766e",
+            backgroundColor: "rgba(15, 118, 110, 0.15)",
+            borderWidth: 2,
+            pointRadius: 4,
+            tension: 0.25,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { title: { display: true, text: "Date of Service (DOS)" } },
+            y: { title: { display: true, text: "Value" } }
+          }
+        }
+      });
+    }
+
+    async function scheduleAppointment() {
+      if (!summary || !summary.patient) return;
+      var dateInput = document.getElementById("appt-date").value;
+      var reasonInput = document.getElementById("appt-reason").value.trim();
+      var leadHours = Number(document.getElementById("appt-reminder").value || 24);
+      var statusNode = document.getElementById("appt-status");
+
+      var startDate = new Date(dateInput);
+      if (isNaN(startDate.getTime())) {
+        statusNode.textContent = "Please choose a valid appointment date and time.";
+        return;
+      }
+      var endDate = new Date(startDate.getTime() + 30 * 60000);
+
+      var participants = [
+        {
+          actor: { reference: "Patient/" + summary.patient.id, display: formatName(summary.patient) },
+          status: "accepted"
+        }
+      ];
+      if (currentProvider && currentProvider.id) {
+        participants.push({
+          actor: { reference: currentProvider.resourceType + "/" + currentProvider.id, display: formatName(currentProvider) },
+          status: "accepted"
+        });
+      }
+
+      var appointmentResource = {
+        resourceType: "Appointment",
+        status: "booked",
+        description: reasonInput,
+        start: startDate.toISOString(),
+        end: endDate.toISOString(),
+        comment: "Reminder set for " + leadHours + "h prior",
+        participant: participants
+      };
+
+      statusNode.textContent = "Saving appointment…";
+      try {
+        var created = await fhirClient.request({
+          url: "Appointment",
+          method: "POST",
+          headers: {
+            "Content-Type": "application/fhir+json",
+            Authorization: "Bearer " + accessToken
+          },
+          body: JSON.stringify(appointmentResource)
+        });
+        summary.appointments.push(created);
+        saveLocalAppointment(summary.patient.id, created);
+        statusNode.textContent = "Appointment booked on FHIR server and reminder scheduled.";
+      } catch (err) {
+        appointmentResource.id = crypto.randomUUID();
+        summary.appointments.push(appointmentResource);
+        saveLocalAppointment(summary.patient.id, appointmentResource);
+        statusNode.textContent = "Appointment saved locally with reminder (sandbox is read-only for Appointment writes).";
+      }
+
+      document.getElementById("appt-reason").value = "";
+      renderAppointments(summary.appointments);
+    }
+
+    function renderAppointments(appointments) {
+      var list = document.getElementById("appointments-list");
+      list.textContent = "";
+
+      var sorted = (appointments || []).slice().sort(function (a, b) {
+        return new Date(a.start || 0) - new Date(b.start || 0);
+      });
+
+      var now = new Date();
+      var upcoming = sorted.filter(function (a) {
+        return a.start && new Date(a.start) >= now && a.status !== "cancelled";
+      });
+
+      var banner = document.getElementById("next-reminder");
+      if (upcoming.length) {
+        nextUpcomingAppt = upcoming[0];
+        banner.hidden = false;
+        document.getElementById("next-reminder-text").textContent =
+          new Date(nextUpcomingAppt.start).toLocaleString() + " — " + (nextUpcomingAppt.description || "Follow-up visit")
+          + (nextUpcomingAppt.comment ? " (" + nextUpcomingAppt.comment + ")" : "");
+      } else {
+        nextUpcomingAppt = null;
+        banner.hidden = true;
+      }
+
+      if (!sorted.length) {
+        var empty = document.createElement("li");
+        empty.textContent = "No appointments scheduled yet.";
+        list.appendChild(empty);
+        return;
+      }
+
+      sorted.forEach(function (appt) {
+        var li = document.createElement("li");
+        var when = appt.start ? new Date(appt.start).toLocaleString() : "Unscheduled";
+        var isFuture = appt.start && new Date(appt.start) >= now;
+        var badge = document.createElement("span");
+        badge.className = "dos-badge";
+        badge.textContent = isFuture ? "UPCOMING: " + when : "PAST: " + when;
+        li.appendChild(badge);
+        li.appendChild(document.createTextNode(
+          (appt.description || "Clinical Appointment")
+          + (appt.comment ? " · " + appt.comment : "")
+        ));
+        list.appendChild(li);
+      });
+    }
+
+    function saveLocalAppointment(patientId, appt) {
+      try {
+        var key = "pca_appts_" + patientId;
+        var existing = JSON.parse(localStorage.getItem(key) || "[]");
+        existing.push(appt);
+        localStorage.setItem(key, JSON.stringify(existing));
+      } catch (e) {}
+    }
+
+    function mergeWithLocalAppointments(patientId, serverAppts) {
+      var local = [];
+      try {
+        local = JSON.parse(localStorage.getItem("pca_appts_" + patientId) || "[]");
+      } catch (e) {}
+      var seenIds = {};
+      var merged = [];
+      (serverAppts || []).concat(local).forEach(function (item) {
+        if (!item) return;
+        var key = item.id || (item.start + "_" + item.description);
+        if (seenIds[key]) return;
+        seenIds[key] = true;
+        merged.push(item);
+      });
+      return merged;
+    }
+
+    function downloadIcsReminder(appt, patient) {
+      var start = new Date(appt.start);
+      var end = appt.end ? new Date(appt.end) : new Date(start.getTime() + 30 * 60000);
+      var fmt = function (d) {
+        return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+      };
+      var icsLines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Patient Care App//SMART FHIR//EN",
+        "BEGIN:VEVENT",
+        "UID:" + (appt.id || crypto.randomUUID()) + "@patientcare.app",
+        "DTSTAMP:" + fmt(new Date()),
+        "DTSTART:" + fmt(start),
+        "DTEND:" + fmt(end),
+        "SUMMARY:Follow-up: " + formatName(patient) + " - " + (appt.description || "Clinical Visit"),
+        "DESCRIPTION:" + (appt.comment || "Patient Care App Reminder"),
+        "BEGIN:VALARM",
+        "TRIGGER:-PT24H",
+        "ACTION:DISPLAY",
+        "DESCRIPTION:Appointment Reminder",
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+
+      var blob = new Blob([icsLines], { type: "text/calendar;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "appointment-reminder-" + patient.id + ".ics";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function createHealthLink(data) {
+      var status = document.getElementById("share-status");
+      status.textContent = "Encrypting the summary…";
+      var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
+      var bundle = ipsBundle(data);
+      var keyBytes = crypto.getRandomValues(new Uint8Array(32));
+      var key = base64url(keyBytes);
+      var token = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(bundle)))
+        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
+        .encrypt(keyBytes);
+
+      status.textContent = "Hosting the encrypted file…";
+      var created = await fetch("https://api.vaxx.link/api/shl", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}"
+      });
+      if (!created.ok) throw new Error("Could not create a health link (" + created.status + ").");
+      var shl = await created.json();
+      if (!shl.managementToken) throw new Error("SHL server did not return a managementToken.");
+
+      var uploaded = await fetch("https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file", {
+        method: "POST",
+        headers: {
+          "content-type": "application/fhir+json",
+          authorization: "Bearer " + shl.managementToken
+        },
+        body: token
+      });
+      if (!uploaded.ok) throw new Error("Could not host the encrypted summary (" + uploaded.status + ").");
+
+      var payload = {
+        url: "https://api.vaxx.link/api/shl/" + shl.id,
+        key: key,
+        label: "International Patient Summary - " + formatName(data.patient)
+      };
+      var shlink = "shlink:/" + base64url(JSON.stringify(payload));
+      var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
+
+      var box = document.getElementById("share-link");
+      box.hidden = false;
+      box.value = viewer;
+      drawQr(viewer);
+      status.textContent = "Scan this code, or copy the link.";
+    }
+
+    function drawQr(text) {
+      var holder = document.getElementById("qr");
+      holder.style.display = "block";
+      holder.textContent = "";
+      new QRCode(holder, {
+        text: text,
+        width: 240,
+        height: 240,
+        correctLevel: QRCode.CorrectLevel.L
+      });
+    }
+
+    function ipsBundle(data) {
+      var patient = cloneResource(data.patient);
+      var entries = [entry(patient)];
+      var problems = data.problems.map(cloneResource).map(entry);
+      var allergies = data.allergies.map(cloneResource).map(entry);
+      var medications = data.medications.map(cloneResource).map(entry);
+      var immunizations = data.immunizations.map(cloneResource).map(entry);
+      var results = data.results.slice(0, 30).map(cloneResource).map(entry);
+      entries = entries.concat(problems, allergies, medications, immunizations, results);
+
+      var authorDisplay = currentProvider
+        ? formatName(currentProvider) + " (Patient Care App)"
+        : "Patient Care App";
+
+      var composition = {
+        resourceType: "Composition",
+        status: "final",
+        type: loinc("60591-5", "Patient summary Document"),
+        subject: { reference: "urn:uuid:" + patient.id },
+        date: new Date().toISOString(),
+        title: "International Patient Summary",
+        author: [{ display: authorDisplay }],
+        section: [
+          section("Problems", "11450-4", problems),
+          section("Allergies and intolerances", "48765-2", allergies),
+          section("Medications", "10160-0", medications),
+          section("Immunizations", "11369-6", immunizations),
+          section("Results", "30954-2", results)
+        ]
+      };
+      entries.unshift(entry(composition));
+
+      return {
+        resourceType: "Bundle",
+        type: "document",
+        timestamp: new Date().toISOString(),
+        entry: entries
+      };
+    }
+
+    function cloneResource(res) {
+      return JSON.parse(JSON.stringify(res));
+    }
+
+    function entry(resource) {
+      if (!resource.id) resource.id = crypto.randomUUID();
+      return { fullUrl: "urn:uuid:" + resource.id, resource: resource };
+    }
+
+    function section(title, code, entries) {
+      var sec = { title: title, code: loinc(code, title) };
+      if (entries.length) {
+        sec.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
+      } else {
+        sec.emptyReason = { text: "No information available" };
+      }
+      return sec;
+    }
+
+    function loinc(code, display) {
+      return { coding: [{ system: "http://loinc.org", code: code, display: display }] };
+    }
+
+    function getResourceDate(res) {
+      if (!res) return "";
+      return (
+        res.effectiveDateTime ||
+        (res.effectivePeriod && res.effectivePeriod.start) ||
+        (res.period && res.period.start) ||
+        res.occurrenceDateTime ||
+        res.authoredOn ||
+        res.onsetDateTime ||
+        res.recordedDate ||
+        res.issued ||
+        res.start ||
+        ""
+      );
+    }
+
+    function sortByDateDesc(items, getter) {
+      return (items || []).slice().sort(function (a, b) {
+        var da = getter(a) ? new Date(getter(a)).getTime() : 0;
+        var db = getter(b) ? new Date(getter(b)).getTime() : 0;
+        return db - da;
+      });
+    }
+
+    function formatDos(dateStr) {
+      if (!dateStr) return "";
+      var d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr.slice(0, 10);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function codeText(codeable) {
+      if (!codeable) return "";
+      if (codeable.text) return codeable.text;
+      var coding = (codeable.coding || [])[0];
+      return (coding && (coding.display || coding.code)) || "";
+    }
+
+    function medicationName(resource) {
+      return codeText(resource.medicationCodeableConcept)
+        || (resource.medicationReference && resource.medicationReference.display)
+        || "Medication";
+    }
+
+    function resultLine(resource) {
+      var name = codeText(resource.code) || "Result";
+      var quantity = resource.valueQuantity;
+      if (quantity && quantity.value != null) {
+        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
+      }
+      if (Array.isArray(resource.component) && resource.component.length) {
+        var parts = resource.component.map(function (c) {
+          var cName = codeText(c.code);
+          var q = c.valueQuantity;
+          return q && q.value != null ? (cName + " " + q.value + (q.unit ? " " + q.unit : "")) : "";
+        }).filter(Boolean);
+        if (parts.length) return name + " (" + parts.join(" / ") + ")";
+      }
+      if (resource.valueString) return name + ": " + resource.valueString;
+      if (resource.valueCodeableConcept) return name + ": " + codeText(resource.valueCodeableConcept);
+      return name;
+    }
+
+    function formatName(person) {
+      if (!person) return "Name not recorded";
+      var names = Array.isArray(person.name) ? person.name : [];
+      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
+      if (!name) return "Name not recorded";
+      if (name.text) return name.text;
+      var prefix = Array.isArray(name.prefix) ? name.prefix.join(" ") + " " : "";
+      var given = Array.isArray(name.given) ? name.given.join(" ") : "";
+      return (prefix + given + " " + (name.family || "")).trim() || "Name not recorded";
+    }
+
+    function calculateAgeNumber(birthDate) {
+      if (!birthDate) return null;
+      var parts = birthDate.split("-");
+      var year = Number(parts[0]);
+      if (!year) return null;
+      var month = Number(parts[1] || 1) - 1;
+      var day = Number(parts[2] || 1);
+      var today = new Date();
+      var age = today.getFullYear() - year;
+      if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
+      return age;
+    }
+
+    function formatAge(birthDate) {
+      var age = calculateAgeNumber(birthDate);
+      return age === null ? "age not recorded" : age + " yrs";
+    }
+
+    function base64url(value) {
+      var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+      var binary = "";
+      bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
+      return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showError(error) {
+      var node = document.getElementById("error");
+      node.hidden = false;
+      node.textContent = (error && error.message) || String(error);
+    }
+  </script>
+</body>
+</html>
