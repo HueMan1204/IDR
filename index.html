@@ -83,7 +83,11 @@
       color: var(--text);
     }
     button.secondary:hover { background: #cbd5e1; }
-    ul.clean-list { margin: 0; padding-left: 1.2rem; max-height: 15rem; overflow-y: auto; }
+    button.small-btn {
+      padding: 0.25rem 0.55rem;
+      font-size: 0.82rem;
+    }
+    ul.clean-list { margin: 0; padding-left: 1.2rem; max-height: 16rem; overflow-y: auto; }
     ul.clean-list li { margin-bottom: 0.35rem; }
     .patient-results {
       list-style: none;
@@ -112,6 +116,50 @@
       border-radius: 0.25rem;
       margin-right: 0.35rem;
       font-weight: 600;
+    }
+    .dos-filter-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .dos-checkbox-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      max-height: 8.5rem;
+      overflow-y: auto;
+      padding: 0.25rem 0;
+    }
+    .dos-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 0.375rem;
+      padding: 0.25rem 0.6rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+    .dos-chip:hover { background: #e2e8f0; }
+    .dos-chip input[type="checkbox"] {
+      margin: 0;
+      padding: 0;
+      width: 0.95rem;
+      height: 0.95rem;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .dos-chip.checked {
+      background: #ccfbf1;
+      border-color: var(--primary);
+      color: #115e59;
     }
     .reminder-banner {
       background: var(--warn-bg);
@@ -237,10 +285,33 @@
           </section>
         </div>
 
+        <!-- DOS Checkbox Filter for Vitals & Labs -->
         <section class="card">
-          <h2>All Lab & Vital Results (with DOS)</h2>
-          <ul id="results" class="clean-list"></ul>
+          <div class="dos-filter-header">
+            <div>
+              <h2 style="margin-bottom: 0.15rem;">Filter Vital & Lab Results by Date of Service (DOS)</h2>
+              <span id="dos-filter-summary" class="muted">Check one or more DOS dates below to view results from those dates only.</span>
+            </div>
+            <div style="display: flex; gap: 0.4rem;">
+              <button id="dos-select-all" type="button" class="secondary small-btn">Select All DOS</button>
+              <button id="dos-clear-all" type="button" class="secondary small-btn">Clear All</button>
+            </div>
+          </div>
+          <div id="dos-checkboxes" class="dos-checkbox-grid"></div>
         </section>
+
+        <!-- Separated Vital Signs & Lab Results -->
+        <div class="grid-2">
+          <section class="card">
+            <h2>Vital Signs <span id="vitals-count" class="muted" style="font-weight: normal;"></span></h2>
+            <ul id="vital-results" class="clean-list"></ul>
+          </section>
+
+          <section class="card">
+            <h2>Lab & Diagnostic Results <span id="labs-count" class="muted" style="font-weight: normal;"></span></h2>
+            <ul id="lab-results" class="clean-list"></ul>
+          </section>
+        </div>
 
         <!-- Appointment Scheduling & Follow-up Reminders -->
         <section class="card">
@@ -296,6 +367,8 @@
     var trendChartInstance = null;
     var metricSeriesMap = {};
     var nextUpcomingAppt = null;
+    var selectedDosSet = new Set();
+    var allResultDosList = [];
 
     FHIR.oauth2.ready()
       .then(initProviderApp)
@@ -321,6 +394,18 @@
 
     document.getElementById("metric-select").addEventListener("change", function (event) {
       renderTrendChart(event.target.value);
+    });
+
+    document.getElementById("dos-select-all").addEventListener("click", function () {
+      selectedDosSet = new Set(allResultDosList);
+      syncDosCheckboxStyles();
+      renderFilteredVitalsAndLabs();
+    });
+
+    document.getElementById("dos-clear-all").addEventListener("click", function () {
+      selectedDosSet.clear();
+      syncDosCheckboxStyles();
+      renderFilteredVitalsAndLabs();
     });
 
     document.getElementById("appointment-form").addEventListener("submit", function (event) {
@@ -381,7 +466,6 @@
 
       var ageFilter = parseAgeFilter(ageQuery);
       if (ageFilter) {
-        // Convert age range to FHIR birthDate bounds
         var today = new Date();
         var maxBirthYear = today.getFullYear() - ageFilter.min;
         var minBirthYear = today.getFullYear() - ageFilter.max - 1;
@@ -396,7 +480,6 @@
           .map(function (e) { return e.resource; })
           .filter(Boolean);
 
-        // Client-side exact age refinement to guarantee accurate age filtering
         if (ageFilter) {
           patients = patients.filter(function (p) {
             var age = calculateAgeNumber(p.birthDate);
@@ -467,9 +550,21 @@
           searchByPatient("AllergyIntolerance", patientId, 50),
           searchByPatient("MedicationRequest", patientId, 100),
           searchByPatient("Immunization", patientId, 50),
-          searchByPatient("Observation", patientId, 200),
+          searchByPatient("Observation", patientId, 250),
           searchByPatient("Appointment", patientId, 50)
         ]);
+
+        var sortedObservations = sortByDateDesc(rows[6], getResourceDate);
+        var vitals = [];
+        var labs = [];
+
+        sortedObservations.forEach(function (obs) {
+          if (isVitalObservation(obs)) {
+            vitals.push(obs);
+          } else {
+            labs.push(obs);
+          }
+        });
 
         summary = {
           patient: rows[0],
@@ -478,7 +573,9 @@
           allergies: sortByDateDesc(rows[3], getResourceDate),
           medications: sortByDateDesc(rows[4], getResourceDate),
           immunizations: sortByDateDesc(rows[5], getResourceDate),
-          results: sortByDateDesc(rows[6], getResourceDate),
+          results: sortedObservations,
+          vitals: vitals,
+          labs: labs,
           appointments: mergeWithLocalAppointments(patientId, rows[7])
         };
 
@@ -497,6 +594,44 @@
         .catch(function () { return []; });
     }
 
+    // Classify Observation into Vital Signs vs. Lab/Diagnostic Result
+    function isVitalObservation(obs) {
+      var categories = Array.isArray(obs.category) ? obs.category : [];
+      for (var i = 0; i < categories.length; i++) {
+        var codings = categories[i].coding || [];
+        for (var j = 0; j < codings.length; j++) {
+          var code = (codings[j].code || "").toLowerCase();
+          if (code === "vital-signs") return true;
+          if (code === "laboratory") return false;
+        }
+      }
+
+      // Fallback check on LOINC codes & display text for common vital signs
+      var vitalLoincCodes = {
+        "8302-2": true,  // Body height
+        "29463-7": true, // Body weight
+        "39156-5": true, // BMI
+        "85354-9": true, // Blood pressure panel
+        "55284-4": true, // Blood pressure systolic & diastolic
+        "8480-6": true,  // Systolic BP
+        "8462-4": true,  // Diastolic BP
+        "8867-4": true,  // Heart rate
+        "9279-1": true,  // Respiratory rate
+        "8310-5": true,  // Body temperature
+        "2708-6": true,  // Oxygen saturation
+        "59408-5": true, // Oxygen saturation pulse oximetry
+        "72514-3": true  // Pain severity 0-10 score
+      };
+
+      var obsCodings = (obs.code && obs.code.coding) || [];
+      for (var k = 0; k < obsCodings.length; k++) {
+        if (vitalLoincCodes[obsCodings[k].code]) return true;
+      }
+
+      var name = (codeText(obs.code) || "").toLowerCase();
+      return /body height|body weight|body mass index|\bbmi\b|blood pressure|heart rate|respiratory rate|body temperature|oxygen saturation|pain severity|head circumference/.test(name);
+    }
+
     function showSummary(data) {
       var recordNode = document.getElementById("record");
       recordNode.hidden = false;
@@ -511,7 +646,7 @@
       ].join(" · ");
 
       fillListWithDos("encounters", data.encounters, function (enc) {
-        var typeName = (enc.type && enc.type[0] && codeText(enc.type[0])) || enc.class && enc.class.code || "Clinical Visit";
+        var typeName = (enc.type && enc.type[0] && codeText(enc.type[0])) || (enc.class && enc.class.code) || "Clinical Visit";
         return typeName + (enc.status ? " (" + enc.status + ")" : "");
       });
 
@@ -532,19 +667,125 @@
         return codeText(item.vaccineCode);
       });
 
-      fillListWithDos("results", data.results, resultLine);
+      buildDosCheckboxes(data.results);
+      renderFilteredVitalsAndLabs();
 
       buildClinicalChartData(data.results);
       renderAppointments(data.appointments);
       recordNode.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
-    function fillListWithDos(id, items, labelFn) {
+    // Build DOS checkboxes from all Vital & Lab observations
+    function buildDosCheckboxes(observations) {
+      var container = document.getElementById("dos-checkboxes");
+      container.textContent = "";
+
+      var dosCounts = {};
+      observations.forEach(function (obs) {
+        var dos = formatDos(getResourceDate(obs)) || "Unknown DOS";
+        dosCounts[dos] = (dosCounts[dos] || 0) + 1;
+      });
+
+      allResultDosList = Object.keys(dosCounts).sort(function (a, b) {
+        if (a === "Unknown DOS") return 1;
+        if (b === "Unknown DOS") return -1;
+        return b.localeCompare(a); // Newest DOS first
+      });
+
+      // Default: select the most recent DOS so the provider immediately sees one clean visit's results,
+      // or all if there is only one DOS. (Provider can check/uncheck any DOS or click Select All DOS.)
+      selectedDosSet = new Set(allResultDosList.length ? [allResultDosList[0]] : []);
+
+      if (!allResultDosList.length) {
+        var none = document.createElement("span");
+        none.className = "muted";
+        none.textContent = "No DOS dates found for labs or vitals.";
+        container.appendChild(none);
+        return;
+      }
+
+      allResultDosList.forEach(function (dos) {
+        var label = document.createElement("label");
+        label.className = "dos-chip" + (selectedDosSet.has(dos) ? " checked" : "");
+
+        var checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = dos;
+        checkbox.checked = selectedDosSet.has(dos);
+
+        checkbox.addEventListener("change", function () {
+          if (checkbox.checked) {
+            selectedDosSet.add(dos);
+          } else {
+            selectedDosSet.delete(dos);
+          }
+          label.classList.toggle("checked", checkbox.checked);
+          renderFilteredVitalsAndLabs();
+        });
+
+        var text = document.createElement("span");
+        text.textContent = dos + " (" + dosCounts[dos] + ")";
+
+        label.appendChild(checkbox);
+        label.appendChild(text);
+        container.appendChild(label);
+      });
+    }
+
+    function syncDosCheckboxStyles() {
+      var container = document.getElementById("dos-checkboxes");
+      var labels = container.querySelectorAll(".dos-chip");
+      labels.forEach(function (label) {
+        var cb = label.querySelector('input[type="checkbox"]');
+        if (!cb) return;
+        cb.checked = selectedDosSet.has(cb.value);
+        label.classList.toggle("checked", cb.checked);
+      });
+    }
+
+    function renderFilteredVitalsAndLabs() {
+      if (!summary) return;
+      var summaryNode = document.getElementById("dos-filter-summary");
+
+      var filterFn = function (obs) {
+        var dos = formatDos(getResourceDate(obs)) || "Unknown DOS";
+        return selectedDosSet.has(dos);
+      };
+
+      var filteredVitals = summary.vitals.filter(filterFn);
+      var filteredLabs = summary.labs.filter(filterFn);
+
+      if (!selectedDosSet.size) {
+        summaryNode.textContent = "No DOS selected. Check one or more DOS boxes below to view results.";
+      } else if (selectedDosSet.size === allResultDosList.length) {
+        summaryNode.textContent = "Showing results for all " + allResultDosList.length + " DOS date(s).";
+      } else {
+        summaryNode.textContent = "Showing results for DOS: " + Array.from(selectedDosSet).join(", ");
+      }
+
+      document.getElementById("vitals-count").textContent = "(" + filteredVitals.length + ")";
+      document.getElementById("labs-count").textContent = "(" + filteredLabs.length + ")";
+
+      fillListWithDos(
+        "vital-results",
+        filteredVitals,
+        resultLine,
+        selectedDosSet.size ? "No vital signs recorded on selected DOS" : "Select a DOS checkbox above to view vital signs"
+      );
+      fillListWithDos(
+        "lab-results",
+        filteredLabs,
+        resultLine,
+        selectedDosSet.size ? "No lab results recorded on selected DOS" : "Select a DOS checkbox above to view lab results"
+      );
+    }
+
+    function fillListWithDos(id, items, labelFn, emptyText) {
       var list = document.getElementById(id);
       list.textContent = "";
       if (!items.length) {
         var empty = document.createElement("li");
-        empty.textContent = "None recorded";
+        empty.textContent = emptyText || "None recorded";
         list.appendChild(empty);
         return;
       }
@@ -571,15 +812,13 @@
         if (!dateStr) return;
         var label = codeText(obs.code) || "Observation";
 
-        // Single numeric Observation (Glucose, BMI, Heart rate, Weight, HbA1c, etc.)
         if (obs.valueQuantity && typeof obs.valueQuantity.value === "number") {
           var unit = obs.valueQuantity.unit ? " (" + obs.valueQuantity.unit + ")" : "";
           var key = label + unit;
           if (!metricSeriesMap[key]) metricSeriesMap[key] = [];
-          metricSeriesMap[key].push({ date: dateStr, value: obs.valueQuantity.value });
+          metricSeriesMap[key].push({ date: dateStr, value: roundNumber(obs.valueQuantity.value) });
         }
 
-        // Multi-component Observation (e.g., Blood Pressure: Systolic & Diastolic)
         if (Array.isArray(obs.component)) {
           obs.component.forEach(function (comp) {
             if (comp.valueQuantity && typeof comp.valueQuantity.value === "number") {
@@ -587,7 +826,7 @@
               var cUnit = comp.valueQuantity.unit ? " (" + comp.valueQuantity.unit + ")" : "";
               var cKey = compName + cUnit;
               if (!metricSeriesMap[cKey]) metricSeriesMap[cKey] = [];
-              metricSeriesMap[cKey].push({ date: dateStr, value: comp.valueQuantity.value });
+              metricSeriesMap[cKey].push({ date: dateStr, value: roundNumber(comp.valueQuantity.value) });
             }
           });
         }
@@ -704,7 +943,6 @@
         saveLocalAppointment(summary.patient.id, created);
         statusNode.textContent = "Appointment booked on FHIR server and reminder scheduled.";
       } catch (err) {
-        // Fallback if read-only sandbox blocks POST /Appointment
         appointmentResource.id = crypto.randomUUID();
         summary.appointments.push(appointmentResource);
         saveLocalAppointment(summary.patient.id, appointmentResource);
@@ -888,8 +1126,9 @@
       var allergies = data.allergies.map(cloneResource).map(entry);
       var medications = data.medications.map(cloneResource).map(entry);
       var immunizations = data.immunizations.map(cloneResource).map(entry);
-      var results = data.results.slice(0, 30).map(cloneResource).map(entry);
-      entries = entries.concat(problems, allergies, medications, immunizations, results);
+      var vitals = data.vitals.slice(0, 15).map(cloneResource).map(entry);
+      var results = data.labs.slice(0, 25).map(cloneResource).map(entry);
+      entries = entries.concat(problems, allergies, medications, immunizations, vitals, results);
 
       var authorDisplay = currentProvider
         ? formatName(currentProvider) + " (Patient Care App)"
@@ -908,6 +1147,7 @@
           section("Allergies and intolerances", "48765-2", allergies),
           section("Medications", "10160-0", medications),
           section("Immunizations", "11369-6", immunizations),
+          section("Vital Signs", "8716-3", vitals),
           section("Results", "30954-2", results)
         ]
       };
@@ -976,6 +1216,11 @@
       return d.toISOString().slice(0, 10);
     }
 
+    function roundNumber(val) {
+      if (typeof val !== "number" || !isFinite(val)) return val;
+      return Number.isInteger(val) ? val : Number(val.toFixed(2));
+    }
+
     function codeText(codeable) {
       if (!codeable) return "";
       if (codeable.text) return codeable.text;
@@ -993,13 +1238,18 @@
       var name = codeText(resource.code) || "Result";
       var quantity = resource.valueQuantity;
       if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
+        var val = typeof quantity.value === "number" ? roundNumber(quantity.value) : quantity.value;
+        return name + ": " + val + (quantity.unit ? " " + quantity.unit : "");
       }
       if (Array.isArray(resource.component) && resource.component.length) {
         var parts = resource.component.map(function (c) {
           var cName = codeText(c.code);
           var q = c.valueQuantity;
-          return q && q.value != null ? (cName + " " + q.value + (q.unit ? " " + q.unit : "")) : "";
+          if (q && q.value != null) {
+            var cVal = typeof q.value === "number" ? roundNumber(q.value) : q.value;
+            return cName + " " + cVal + (q.unit ? " " + q.unit : "");
+          }
+          return "";
         }).filter(Boolean);
         if (parts.length) return name + " (" + parts.join(" / ") + ")";
       }
