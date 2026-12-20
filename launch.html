@@ -9,63 +9,36 @@
 <body>
   <main>
     <h1>Starting billing sign-in…</h1>
-    <p>You are leaving this page for the SMART FHIR sandbox to sign in and authorize billing data access, then return to your billing view.</p>
+    <p>You are leaving this page for the Epic FHIR R4 sandbox to sign in and authorize billing data access, then return to your billing view.</p>
     <p id="error"></p>
   </main>
   <script>
-    // Patient standalone against the SMART Health IT R4 sandbox.
-    // The sandbox reads the "/sim/..." segment and shows a patient login
-    // because the launch type is patient-standalone (the 3 below).
-    // A query-string "iss" overrides the default sandbox endpoint when launched
-    // from an external SMART Launcher.
-    var launchOptions = [
-      3, "", "", "AUTO",
-      0, 0, 0,
-      "", "", "", "", "", "", "",
-      0, 1, ""
-    ];
+    // Epic FHIR R4 sandbox endpoint (can be overridden by ?iss= in the URL).
+    var defaultSandboxIss = "https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4/";
 
-    function encodeBase64Url(str) {
-      var bytes = new TextEncoder().encode(str);
-      var binary = "";
-      for (var i = 0; i < bytes.length; i++) {
-        binary += String.fromCharCode(bytes[i]);
-      }
-      return btoa(binary)
-        .replace(/=+$/g, "")
-        .replace(/\+/g, "-")
-        .replace(/\//g, "_");
-    }
+    var params = new URLSearchParams(location.search);
+    var targetIss = params.get("iss") || defaultSandboxIss;
 
-    var defaultSandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
-      + encodeBase64Url(JSON.stringify(launchOptions))
-      + "/fhir";
+    // Non-Production Client ID for Epic appId=68160 (Audience: Patients, SMART v1).
+    var epicNonProdClientId = "9d040605-4ea2-41d5-9bdc-5f0767dd43a5";
+    var targetClientId = params.get("client_id") || epicNonProdClientId;
 
-    var queryIss = new URLSearchParams(location.search).get("iss");
-    var targetIss = queryIss || defaultSandboxIss;
-
-    // Request read-only access to Patient plus billing/payment FHIR R4 resources
-    // (ExplanationOfBenefit, Claim, Coverage, Account) while keeping existing scopes.
+    // Match Selected R4 APIs on appId=68160:
+    // Account, Coverage, ExplanationOfBenefit, Patient.
     var billingScopes = [
       "launch/patient",
       "openid",
       "fhirUser",
       "patient/Patient.read",
       "patient/ExplanationOfBenefit.read",
-      "patient/Claim.read",
       "patient/Coverage.read",
       "patient/Account.read"
     ].join(" ");
 
-    // authorize() redirects the browser. Code after it does not run
-    // unless the sandbox cannot be reached or rejects the request.
     FHIR.oauth2.authorize({
-      // Public client. The sandbox does not require a registered secret.
-      clientId: "my_web_app",
+      clientId: targetClientId,
       scope: billingScopes,
-      // Must be this app's index.html. fhir-client turns the relative URL
-      // into the full GitHub Pages URL before sending it.
-      redirectUri: "index.html",
+      redirectUri: "https://hueman1204.github.io/IDR/index.html",
       iss: targetIss
     }).catch(function (error) {
       document.querySelector("h1").textContent = "Could not start sign-in";
