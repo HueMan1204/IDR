@@ -1,25 +1,67 @@
-const params = new URLSearchParams(window.location.search);
-const launchParam = (params.get("launch") || "").trim();
-const issParam = (params.get("iss") || "").trim();
-const targetIss = issParam || "https://launch.smarthealthit.org/v/r4/fhir";
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Sign in | Patient Care App</title>
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Starting sign-in…</h1>
+    <p id="status">
+      You are leaving this page for the SMART sandbox. Sign in with your provider account, then you will return to Patient Care App.
+    </p>
+    <p id="error" role="alert"></p>
+  </main>
+  <script>
+    (async function () {
+      const params = new URLSearchParams(window.location.search);
+      const launchParam = params.get("launch");
+      const issParam = params.get("iss");
+      const simParam = params.get("sim");
 
-const scopes = [
-  "openid",
-  "fhirUser",
-  "profile",
-  "offline_access",
-  "user/*.*",
-  "patient/*.*"
-];
-if (launchParam) scopes.unshift("launch");
-else scopes.push("launch/patient", "launch/encounter");
+      const defaultIss = simParam
+        ? "https://launch.smarthealthit.org/v/r4/sim/" + encodeURIComponent(simParam) + "/fhir"
+        : "https://launch.smarthealthit.org/v/r4/fhir";
 
-const authConfig = {
-  clientId: "my_web_app",
-  scope: scopes.join(" "),
-  redirectUri: new URL("./index.html", window.location.href).href,
-  iss: targetIss
-};
-if (launchParam) authConfig.launch = launchParam;
+      const targetIss = issParam || defaultIss;
 
-FHIR.oauth2.authorize(authConfig);
+      const scopes = [
+        "openid",
+        "fhirUser",
+        "profile",
+        "offline_access",
+        "user/*.*",
+        "patient/*.*"
+      ];
+
+      if (launchParam) {
+        scopes.unshift("launch");
+      } else {
+        scopes.push("launch/patient", "launch/encounter");
+      }
+
+      const authConfig = {
+        clientId: "my_web_app",
+        scope: scopes.join(" "),
+        redirectUri: new URL("./index.html", window.location.href).href,
+        iss: targetIss
+      };
+
+      if (launchParam) {
+        authConfig.launch = launchParam;
+      }
+
+      try {
+        await FHIR.oauth2.authorize(authConfig);
+      } catch (err) {
+        document.querySelector("h1").textContent = "Could not start sign-in";
+        document.getElementById("error").textContent =
+          (err && err.message) ? err.message : "Please try again. Check the sandbox connection and redirect URI.";
+      }
+    })();
+  </script>
+</body>
+</html>
