@@ -129,7 +129,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 0.5rem;
-      max-height: 8.5rem;
+      max-height: 9rem;
       overflow-y: auto;
       padding: 0.25rem 0;
     }
@@ -160,6 +160,11 @@
       background: #ccfbf1;
       border-color: var(--primary);
       color: #115e59;
+    }
+    .count-tag {
+      font-weight: normal;
+      color: var(--muted);
+      font-size: 0.92rem;
     }
     .reminder-banner {
       background: var(--warn-bg);
@@ -241,77 +246,72 @@
           <p id="identity" style="font-size: 1.05rem; font-weight: 600; margin: 0;"></p>
         </section>
 
-        <!-- Dates of Service (Encounters) & Disease/Clinical Chart -->
-        <div class="grid-2">
-          <section class="card">
-            <h2>Dates of Service (DOS / Encounters)</h2>
-            <p class="muted" style="margin-top:0;">All recorded clinical visits sorted from newest to oldest.</p>
-            <ul id="encounters" class="clean-list"></ul>
-          </section>
+        <!-- Clinical & Disease Progression Chart (Longitudinal across all DOS) -->
+        <section class="card">
+          <h2>Clinical & Disease Progression Chart (All DOS Trends)</h2>
+          <div class="field" style="max-width: 28rem;">
+            <label for="metric-select">Select Clinical Metric / Vital Sign</label>
+            <select id="metric-select"></select>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="trend-chart"></canvas>
+          </div>
+          <p id="chart-empty" class="muted" hidden>No numeric observations available to plot for this patient.</p>
+        </section>
 
-          <section class="card">
-            <h2>Clinical & Disease Progression Chart</h2>
-            <div class="field">
-              <label for="metric-select">Select Clinical Metric / Vital Sign</label>
-              <select id="metric-select"></select>
-            </div>
-            <div class="chart-wrap">
-              <canvas id="trend-chart"></canvas>
-            </div>
-            <p id="chart-empty" class="muted" hidden>No numeric observations available to plot for this patient.</p>
-          </section>
-        </div>
-
-        <!-- Clinical Summary Sections with DOS -->
-        <div class="grid-2">
-          <section class="card">
-            <h2>Problems / Conditions</h2>
-            <ul id="problems" class="clean-list"></ul>
-          </section>
-
-          <section class="card">
-            <h2>Allergies & Intolerances</h2>
-            <ul id="allergies" class="clean-list"></ul>
-          </section>
-
-          <section class="card">
-            <h2>Medications</h2>
-            <ul id="medications" class="clean-list"></ul>
-          </section>
-
-          <section class="card">
-            <h2>Immunizations</h2>
-            <ul id="immunizations" class="clean-list"></ul>
-          </section>
-        </div>
-
-        <!-- DOS Checkbox Filter for Vitals & Labs -->
+        <!-- Unified DOS Checkbox Filter for ALL Clinical Results -->
         <section class="card">
           <div class="dos-filter-header">
             <div>
-              <h2 style="margin-bottom: 0.15rem;">Filter Vital & Lab Results by Date of Service (DOS)</h2>
-              <span id="dos-filter-summary" class="muted">Check one or more DOS dates below to view results from those dates only.</span>
+              <h2 style="margin-bottom: 0.15rem;">Filter All Clinical Records & Results by Date of Service (DOS)</h2>
+              <span id="dos-filter-summary" class="muted">Check one or more DOS boxes below to view all clinical sections on those dates only.</span>
             </div>
             <div style="display: flex; gap: 0.4rem;">
               <button id="dos-select-all" type="button" class="secondary small-btn">Select All DOS</button>
+              <button id="dos-latest-only" type="button" class="secondary small-btn">Latest DOS Only</button>
               <button id="dos-clear-all" type="button" class="secondary small-btn">Clear All</button>
             </div>
           </div>
           <div id="dos-checkboxes" class="dos-checkbox-grid"></div>
         </section>
 
-        <!-- Separated Vital Signs & Lab Results -->
+        <!-- All Separated Clinical Sections Filtered by Selected DOS -->
         <div class="grid-2">
           <section class="card">
-            <h2>Vital Signs <span id="vitals-count" class="muted" style="font-weight: normal;"></span></h2>
-            <ul id="vital-results" class="clean-list"></ul>
+            <h2>Encounters / Visits <span id="encounters-count" class="count-tag"></span></h2>
+            <ul id="encounters" class="clean-list"></ul>
           </section>
 
           <section class="card">
-            <h2>Lab & Diagnostic Results <span id="labs-count" class="muted" style="font-weight: normal;"></span></h2>
-            <ul id="lab-results" class="clean-list"></ul>
+            <h2>Problems / Conditions <span id="problems-count" class="count-tag"></span></h2>
+            <ul id="problems" class="clean-list"></ul>
+          </section>
+
+          <section class="card">
+            <h2>Allergies & Intolerances <span id="allergies-count" class="count-tag"></span></h2>
+            <ul id="allergies" class="clean-list"></ul>
+          </section>
+
+          <section class="card">
+            <h2>Medications <span id="medications-count" class="count-tag"></span></h2>
+            <ul id="medications" class="clean-list"></ul>
+          </section>
+
+          <section class="card">
+            <h2>Immunizations <span id="immunizations-count" class="count-tag"></span></h2>
+            <ul id="immunizations" class="clean-list"></ul>
+          </section>
+
+          <section class="card">
+            <h2>Vital Signs <span id="vitals-count" class="count-tag"></span></h2>
+            <ul id="vital-results" class="clean-list"></ul>
           </section>
         </div>
+
+        <section class="card">
+          <h2>Lab & Diagnostic Results <span id="labs-count" class="count-tag"></span></h2>
+          <ul id="lab-results" class="clean-list"></ul>
+        </section>
 
         <!-- Appointment Scheduling & Follow-up Reminders -->
         <section class="card">
@@ -368,7 +368,7 @@
     var metricSeriesMap = {};
     var nextUpcomingAppt = null;
     var selectedDosSet = new Set();
-    var allResultDosList = [];
+    var allClinicalDosList = [];
 
     FHIR.oauth2.ready()
       .then(initProviderApp)
@@ -397,15 +397,21 @@
     });
 
     document.getElementById("dos-select-all").addEventListener("click", function () {
-      selectedDosSet = new Set(allResultDosList);
+      selectedDosSet = new Set(allClinicalDosList);
       syncDosCheckboxStyles();
-      renderFilteredVitalsAndLabs();
+      renderAllDosFilteredSections();
+    });
+
+    document.getElementById("dos-latest-only").addEventListener("click", function () {
+      selectedDosSet = new Set(allClinicalDosList.length ? [allClinicalDosList[0]] : []);
+      syncDosCheckboxStyles();
+      renderAllDosFilteredSections();
     });
 
     document.getElementById("dos-clear-all").addEventListener("click", function () {
       selectedDosSet.clear();
       syncDosCheckboxStyles();
-      renderFilteredVitalsAndLabs();
+      renderAllDosFilteredSections();
     });
 
     document.getElementById("appointment-form").addEventListener("submit", function (event) {
@@ -431,7 +437,6 @@
       document.getElementById("workspace").hidden = false;
       document.getElementById("auth-actions").hidden = false;
 
-      // Read signed-in Practitioner identity if available
       try {
         if (client.user && client.user.fhirUser) {
           currentProvider = await client.request(client.user.fhirUser);
@@ -442,10 +447,8 @@
         document.getElementById("provider-badge").textContent = "Signed in (Provider Sandbox)";
       }
 
-      // Load initial patient directory
       await searchPatients();
 
-      // If launched with an EHR patient context already selected, load that patient immediately
       if (client.patient && client.patient.id) {
         selectPatient(client.patient.id);
       }
@@ -606,7 +609,6 @@
         }
       }
 
-      // Fallback check on LOINC codes & display text for common vital signs
       var vitalLoincCodes = {
         "8302-2": true,  // Body height
         "29463-7": true, // Body weight
@@ -645,66 +647,57 @@
         formatAge(patient.birthDate)
       ].join(" · ");
 
-      fillListWithDos("encounters", data.encounters, function (enc) {
-        var typeName = (enc.type && enc.type[0] && codeText(enc.type[0])) || (enc.class && enc.class.code) || "Clinical Visit";
-        return typeName + (enc.status ? " (" + enc.status + ")" : "");
-      });
-
-      fillListWithDos("problems", data.problems, function (item) {
-        var status = item.clinicalStatus && codeText(item.clinicalStatus);
-        return codeText(item.code) + (status ? " [" + status + "]" : "");
-      });
-
-      fillListWithDos("allergies", data.allergies, function (item) {
-        return codeText(item.code);
-      });
-
-      fillListWithDos("medications", data.medications, function (item) {
-        return medicationName(item) + (item.status ? " (" + item.status + ")" : "");
-      });
-
-      fillListWithDos("immunizations", data.immunizations, function (item) {
-        return codeText(item.vaccineCode);
-      });
-
-      buildDosCheckboxes(data.results);
-      renderFilteredVitalsAndLabs();
+      buildUnifiedDosCheckboxes(data);
+      renderAllDosFilteredSections();
 
       buildClinicalChartData(data.results);
       renderAppointments(data.appointments);
       recordNode.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
-    // Build DOS checkboxes from all Vital & Lab observations
-    function buildDosCheckboxes(observations) {
+    function getDosKey(resource) {
+      return formatDos(getResourceDate(resource)) || "No DOS Recorded";
+    }
+
+    // Collect every DOS across Encounters, Problems, Allergies, Medications, Immunizations, Vitals, and Labs
+    function buildUnifiedDosCheckboxes(data) {
       var container = document.getElementById("dos-checkboxes");
       container.textContent = "";
 
+      var allResources = [].concat(
+        data.encounters,
+        data.problems,
+        data.allergies,
+        data.medications,
+        data.immunizations,
+        data.vitals,
+        data.labs
+      );
+
       var dosCounts = {};
-      observations.forEach(function (obs) {
-        var dos = formatDos(getResourceDate(obs)) || "Unknown DOS";
+      allResources.forEach(function (res) {
+        var dos = getDosKey(res);
         dosCounts[dos] = (dosCounts[dos] || 0) + 1;
       });
 
-      allResultDosList = Object.keys(dosCounts).sort(function (a, b) {
-        if (a === "Unknown DOS") return 1;
-        if (b === "Unknown DOS") return -1;
+      allClinicalDosList = Object.keys(dosCounts).sort(function (a, b) {
+        if (a === "No DOS Recorded") return 1;
+        if (b === "No DOS Recorded") return -1;
         return b.localeCompare(a); // Newest DOS first
       });
 
-      // Default: select the most recent DOS so the provider immediately sees one clean visit's results,
-      // or all if there is only one DOS. (Provider can check/uncheck any DOS or click Select All DOS.)
-      selectedDosSet = new Set(allResultDosList.length ? [allResultDosList[0]] : []);
+      // Default to selecting the newest DOS so the provider starts focused on one visit
+      selectedDosSet = new Set(allClinicalDosList.length ? [allClinicalDosList[0]] : []);
 
-      if (!allResultDosList.length) {
+      if (!allClinicalDosList.length) {
         var none = document.createElement("span");
         none.className = "muted";
-        none.textContent = "No DOS dates found for labs or vitals.";
+        none.textContent = "No clinical DOS dates recorded for this patient.";
         container.appendChild(none);
         return;
       }
 
-      allResultDosList.forEach(function (dos) {
+      allClinicalDosList.forEach(function (dos) {
         var label = document.createElement("label");
         label.className = "dos-chip" + (selectedDosSet.has(dos) ? " checked" : "");
 
@@ -720,7 +713,7 @@
             selectedDosSet.delete(dos);
           }
           label.classList.toggle("checked", checkbox.checked);
-          renderFilteredVitalsAndLabs();
+          renderAllDosFilteredSections();
         });
 
         var text = document.createElement("span");
@@ -743,41 +736,67 @@
       });
     }
 
-    function renderFilteredVitalsAndLabs() {
+    // Filter ALL 7 separated clinical sections by the checked DOS values
+    function renderAllDosFilteredSections() {
       if (!summary) return;
       var summaryNode = document.getElementById("dos-filter-summary");
 
-      var filterFn = function (obs) {
-        var dos = formatDos(getResourceDate(obs)) || "Unknown DOS";
-        return selectedDosSet.has(dos);
+      var matchesSelectedDos = function (resource) {
+        return selectedDosSet.has(getDosKey(resource));
       };
 
-      var filteredVitals = summary.vitals.filter(filterFn);
-      var filteredLabs = summary.labs.filter(filterFn);
+      var fEncounters = summary.encounters.filter(matchesSelectedDos);
+      var fProblems = summary.problems.filter(matchesSelectedDos);
+      var fAllergies = summary.allergies.filter(matchesSelectedDos);
+      var fMedications = summary.medications.filter(matchesSelectedDos);
+      var fImmunizations = summary.immunizations.filter(matchesSelectedDos);
+      var fVitals = summary.vitals.filter(matchesSelectedDos);
+      var fLabs = summary.labs.filter(matchesSelectedDos);
 
       if (!selectedDosSet.size) {
-        summaryNode.textContent = "No DOS selected. Check one or more DOS boxes below to view results.";
-      } else if (selectedDosSet.size === allResultDosList.length) {
-        summaryNode.textContent = "Showing results for all " + allResultDosList.length + " DOS date(s).";
+        summaryNode.textContent = "No DOS selected. Check one or more DOS boxes below to view records.";
+      } else if (selectedDosSet.size === allClinicalDosList.length) {
+        summaryNode.textContent = "Showing all records across " + allClinicalDosList.length + " DOS date(s).";
       } else {
-        summaryNode.textContent = "Showing results for DOS: " + Array.from(selectedDosSet).join(", ");
+        summaryNode.textContent = "Showing records on DOS: " + Array.from(selectedDosSet).join(", ");
       }
 
-      document.getElementById("vitals-count").textContent = "(" + filteredVitals.length + ")";
-      document.getElementById("labs-count").textContent = "(" + filteredLabs.length + ")";
+      var emptyHint = selectedDosSet.size
+        ? "None recorded on selected DOS"
+        : "Check a DOS box above to view records";
 
-      fillListWithDos(
-        "vital-results",
-        filteredVitals,
-        resultLine,
-        selectedDosSet.size ? "No vital signs recorded on selected DOS" : "Select a DOS checkbox above to view vital signs"
-      );
-      fillListWithDos(
-        "lab-results",
-        filteredLabs,
-        resultLine,
-        selectedDosSet.size ? "No lab results recorded on selected DOS" : "Select a DOS checkbox above to view lab results"
-      );
+      document.getElementById("encounters-count").textContent = "(" + fEncounters.length + ")";
+      document.getElementById("problems-count").textContent = "(" + fProblems.length + ")";
+      document.getElementById("allergies-count").textContent = "(" + fAllergies.length + ")";
+      document.getElementById("medications-count").textContent = "(" + fMedications.length + ")";
+      document.getElementById("immunizations-count").textContent = "(" + fImmunizations.length + ")";
+      document.getElementById("vitals-count").textContent = "(" + fVitals.length + ")";
+      document.getElementById("labs-count").textContent = "(" + fLabs.length + ")";
+
+      fillListWithDos("encounters", fEncounters, function (enc) {
+        var typeName = (enc.type && enc.type[0] && codeText(enc.type[0])) || (enc.class && enc.class.code) || "Clinical Visit";
+        return typeName + (enc.status ? " (" + enc.status + ")" : "");
+      }, emptyHint);
+
+      fillListWithDos("problems", fProblems, function (item) {
+        var status = item.clinicalStatus && codeText(item.clinicalStatus);
+        return codeText(item.code) + (status ? " [" + status + "]" : "");
+      }, emptyHint);
+
+      fillListWithDos("allergies", fAllergies, function (item) {
+        return codeText(item.code);
+      }, emptyHint);
+
+      fillListWithDos("medications", fMedications, function (item) {
+        return medicationName(item) + (item.status ? " (" + item.status + ")" : "");
+      }, emptyHint);
+
+      fillListWithDos("immunizations", fImmunizations, function (item) {
+        return codeText(item.vaccineCode);
+      }, emptyHint);
+
+      fillListWithDos("vital-results", fVitals, resultLine, emptyHint);
+      fillListWithDos("lab-results", fLabs, resultLine, emptyHint);
     }
 
     function fillListWithDos(id, items, labelFn, emptyText) {
@@ -792,12 +811,10 @@
       items.forEach(function (item) {
         var li = document.createElement("li");
         var dos = formatDos(getResourceDate(item));
-        if (dos) {
-          var badge = document.createElement("span");
-          badge.className = "dos-badge";
-          badge.textContent = "DOS: " + dos;
-          li.appendChild(badge);
-        }
+        var badge = document.createElement("span");
+        badge.className = "dos-badge";
+        badge.textContent = dos ? ("DOS: " + dos) : "No DOS";
+        li.appendChild(badge);
         li.appendChild(document.createTextNode(labelFn(item) || "Unnamed"));
         list.appendChild(li);
       });
