@@ -6,628 +6,356 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Patient Care App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"
-    integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    :root { --ink:#202043; --purple:#5940ce; --deep:#262155; --mint:#aff2de; --soft:#efecff; --line:#dfdff0; --muted:#545476; }
-    * { box-sizing:border-box }
-    [hidden] { display:none!important }
-    body { background:#f6f6fe; color:var(--ink); font:1rem/1.5 system-ui,sans-serif; margin:0; overflow-wrap:anywhere }
-    header { background:white; border-bottom:1px solid var(--line) }
-    .wrap, main { width:min(1180px,93%); margin:auto }
-    .bar,.row,.brand { display:flex; gap:1rem; align-items:center; flex-wrap:wrap }
-    .bar,.row { justify-content:space-between }
-    .bar { min-height:80px; padding:.65rem 0 }
-    .brand { font-size:1.45rem; font-weight:800; letter-spacing:-.04em; gap:.55rem }
-    .brand svg { width:42px }
-    #avatar { display:grid; place-items:center; width:44px; height:44px; background:var(--mint); border-radius:50%; font-weight:700 }
-    main { padding:1.5rem 0 4rem }
-    h1,h2,h3,p { margin:0 }
-    h1 { font-size:clamp(1.65rem,3vw,2.25rem); letter-spacing:-.035em; line-height:1.2 }
-    h2 { font-size:1.35rem }
-    h3 { font-size:1.1rem }
-    a,button,summary { color:var(--purple); cursor:pointer; font-weight:650 }
-    input,textarea,select,button { font:inherit; max-width:100%; color:inherit; accent-color:var(--purple) }
-    button,select,textarea,input[type=search],input[type=datetime-local] { border-radius:.65rem; border:1px solid #9393af; padding:.65rem 1rem; background:white }
-    button { background:var(--purple); color:white; border:0; min-height:44px; font-weight:650 }
-    button:hover { box-shadow:inset 0 0 0 2px currentColor }
-    button:disabled { background:#e3e2ef; color:#595872; cursor:default }
-    .link { color:var(--purple); padding:.5rem; background:transparent }
-    :focus-visible { outline:3px solid #145caa; outline-offset:3px; box-shadow:0 0 0 3px white }
-    .pill { border-radius:2rem; color:#423692; background:var(--soft); font-size:.9rem; font-weight:650; padding:.28rem .8rem; display:inline-block }
-    .warn { background:#ffe3d3; color:#803413 }
-    .muted,small { color:var(--muted); font-size:.95rem }
-    #identity { justify-content:flex-start; margin-bottom:1rem; gap:.6rem 1.15rem }
-    #provider-bar { margin-bottom:1rem; gap:.75rem }
-    #provider-bar .row { justify-content:flex-start; gap:.6rem }
-    .grid { display:grid; grid-template-columns:minmax(0,2fr) minmax(300px,1fr); gap:1.25rem; align-items:start }
-    .grid>* { min-width:0 }
-    .stack { display:grid; gap:1.2rem; grid-template-columns:minmax(0,1fr) }
-    .card,dialog { background:white; border:1px solid var(--line); border-radius:1.4rem; padding:clamp(1rem,2vw,1.65rem); box-shadow:0 3px 10px #28235104 }
-    .soft,.selected { background:var(--soft) }
-    .switch { display:flex; flex-wrap:wrap; border:1px solid var(--line); background:white; border-radius:2rem; padding:.28rem }
-    .switch button { border-radius:2rem; padding-inline:.85rem }
-    .switch [aria-pressed=false] { background:white; color:var(--muted) }
-    .scroll { overflow:auto; max-width:100% }
-    table { border-collapse:collapse; width:100%; text-align:left }
-    th,td { padding:.75rem; border-bottom:1px solid var(--line); vertical-align:top; min-width:10rem }
-    th:first-child { min-width:12rem }
-    th button { color:var(--ink); text-align:left; background:transparent; padding:0; min-height:0 }
-    .selected th button { color:var(--purple); text-decoration:underline }
-    .reading + .reading { border-top:1px dashed #aba9cc; margin-top:.5rem; padding-top:.5rem }
-    .reading small { display:block; font-size:.9rem }
-    .graph { width:100%; min-width:530px; display:block }
-    .graph text { fill:var(--ink); font-size:15px; font-weight:500 }
-    .graph .dot:focus circle,.graph .dot[role=button]:hover circle { fill:var(--mint); stroke-width:5 }
-    .graph .dot[role=button] { cursor:pointer }
-    .controls { display:grid; gap:1rem; grid-template-columns:1fr 1.25fr auto; align-items:end }
-    .controls label { display:grid; min-width:0; font-weight:650; padding:0 }
-    .controls select { width:100%; min-width:0; font-weight:400 }
-    .chart-note { color:var(--muted); font-size:.95rem }
-    @media(max-width:850px) { .controls,.grid { grid-template-columns:minmax(0,1fr) } }
-    dialog { width:min(94%,38rem); color:var(--ink); max-height:90dvh }
-    dialog::backdrop { background:#19143888 }
-    textarea { width:100%; min-height:6rem; resize:vertical }
-    #patient-qr svg { display:block; margin:auto; width:min(100%,300px); height:auto }
+    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 56rem; line-height: 1.45; padding: 0 1rem; color: #202043; background: #f6f6fe; }
+    main { background: #fff; border: 1px solid #dfdff0; border-radius: 1rem; padding: 1.5rem; }
+    section { margin-top: 1.25rem; }
+    h1, h2, h3, p { margin: 0; }
+    h2 { font-size: 1.15rem; margin-bottom: 0.4rem; }
+    ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
+    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .controls { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-top: 0.6rem; }
+    button, select, input, textarea { font: inherit; padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid #9393af; background: #fff; color: inherit; }
+    button { background: #5940ce; color: #fff; border: 0; font-weight: 650; cursor: pointer; }
+    button.secondary { background: #efecff; color: #423692; }
+    textarea { width: 100%; min-height: 5rem; }
+    .pill { display: inline-block; padding: 0.2rem 0.65rem; border-radius: 999px; background: #efecff; color: #423692; font-size: 0.9rem; font-weight: 650; }
+    .warn { background: #ffe3d3; color: #803413; }
+    .muted { color: #545476; font-size: 0.95rem; }
+    .error { color: #8a1f1f; font-weight: 600; }
+    .card { border: 1px solid #dfdff0; border-radius: 0.75rem; padding: 0.9rem; margin-top: 0.6rem; background: #fafaff; }
+    .chart-wrap { overflow-x: auto; border: 1px solid #dfdff0; border-radius: 0.75rem; padding: 0.5rem; background: #fff; }
+    svg { width: 100%; min-width: 480px; height: auto; display: block; }
+    #qr { margin-top: 0.75rem; }
   </style>
 </head>
 <body>
-<header><div class="bar wrap">
-  <div class="brand">
-    <svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="12" fill="#5940ce"/><path d="M4 21H12L17 10L24 32L29 19H38" stroke="white" stroke-width="3" stroke-linejoin="round" fill="none"/></svg>
-    Patient Care App
-  </div>
-  <div id="account" class="row" hidden>
-    <span id="avatar"></span>
-    <span class="pill" id="provider-pill" hidden>Provider</span>
-    <button type="button" class="link" id="sign-out">Sign out</button>
-  </div>
-</div></header>
-
-<main>
-  <section id="provider-bar" class="card stack" hidden>
+  <main>
     <div class="row">
-      <strong id="provider-info">Provider session</strong>
+      <h1>Patient Care App</h1>
       <div class="row">
-        <button type="button" id="patient-qr-btn" class="link">Patient QR</button>
-        <button type="button" id="book-btn">Appointments &amp; Booking</button>
+        <span class="pill" id="provider-badge" hidden>Provider</span>
+        <a href="./" id="sign-out" hidden>Sign out</a>
       </div>
     </div>
-    <div class="row">
-      <input type="search" id="patient-search" placeholder="Search patient by name or ID…" aria-label="Search patient">
-      <select id="patient-select" aria-label="Select patient"></select>
-    </div>
-  </section>
 
-  <div id="identity" class="row" hidden></div>
-  <p id="status" role="status">Loading provider session…</p>
-  <div id="signed-out" class="row" hidden>
-    <a href="./launch.html">Sign in</a>
-    <a href="./health.html">Health check</a>
-  </div>
-  <div id="screen" class="stack"></div>
-</main>
+    <section id="signed-out">
+      <p class="muted">Sign in with your provider account to monitor patients, view health charts, and book appointments.</p>
+      <ul>
+        <li><a href="./launch.html">Provider sign-in</a></li>
+        <li><a href="./health.html">Health check</a></li>
+      </ul>
+    </section>
 
-<dialog id="modal" aria-labelledby="dialogTitle"><form id="form" class="stack"></form></dialog>
+    <section id="workspace" hidden>
+      <div class="card">
+        <div class="row">
+          <strong id="provider-info">Provider session</strong>
+          <div class="row">
+            <button type="button" id="qr-btn" class="secondary">Patient QR</button>
+          </div>
+        </div>
+        <div class="controls">
+          <input type="search" id="patient-search" placeholder="Search patient by name or ID…">
+          <select id="patient-select" aria-label="Select patient"></select>
+        </div>
+      </div>
 
-<script>
-  const missing = "Not recorded";
-  const sections = ["Vital signs", "Body measurements", "Laboratory results", "Other health information"];
-  const catalog = [
-    [0, "", "85354-9 Blood pressure", "55284-4 Blood pressure", "8480-6 Systolic blood pressure",
-      "8462-4 Diastolic blood pressure", "8867-4 Heart rate", "9279-1 Respiratory rate",
-      "8310-5 Temperature", "8331-1 Oral temperature", "2708-6 Oxygen saturation", "59408-5 Oxygen saturation"],
-    [1, "", "8302-2 Height", "29463-7 Weight", "3141-9 Weight", "39156-5 Body mass index (BMI)",
-      "9843-4 Head circumference", "8280-0 Waist circumference"],
-    [2, "Cholesterol and lipids", "2093-3 Total cholesterol", "2085-9 HDL", "13457-7 LDL (calculated)",
-      "18262-6 LDL (direct)", "2089-1 LDL", "2571-8 Triglycerides"],
-    [2, "Blood sugar", "2345-7 Glucose", "2339-0 Blood glucose", "4548-4 HbA1c", "1558-6 Fasting glucose"],
-    [2, "Complete blood count", "6690-2 White blood cells", "789-8 Red blood cells", "718-7 Hemoglobin",
-      "4544-3 Hematocrit", "777-3 Platelets"],
-    [2, "Kidney function", "2160-0 Creatinine", "3094-0 Blood urea nitrogen", "33914-3 eGFR", "98979-8 eGFR"],
-    [2, "Liver function", "1742-6 ALT", "1920-8 AST", "1975-2 Total bilirubin", "6768-6 Alkaline phosphatase", "1751-7 Albumin"],
-    [2, "Electrolytes", "2951-2 Sodium", "2823-3 Potassium", "2075-0 Chloride", "2028-9 Total carbon dioxide", "17861-6 Calcium"],
-    [3, "Lifestyle", "72166-2 Smoking status"],
-    [3, "Screenings", "72514-3 Pain score", "72106-8 Cognitive screening (MMSE)", "44261-6 Depression screening (PHQ-9)"]
-  ];
-  const tests = new Map();
-  for (const [section, group, ...entries] of catalog) {
-    for (const entry of entries) {
-      const [code, ...words] = entry.split(" ");
-      tests.set(code, { section, group, name: words.join(" "), order: tests.size });
+      <section>
+        <h2>Patient</h2>
+        <p id="identity"></p>
+        <div id="qr" hidden></div>
+      </section>
+
+      <section>
+        <h2>Health trend chart</h2>
+        <div class="controls">
+          <select id="obs-select" aria-label="Select observation"></select>
+          <span class="muted" id="obs-summary"></span>
+        </div>
+        <div class="chart-wrap" style="margin-top:0.6rem">
+          <svg id="trend-svg" viewBox="0 0 640 210" role="img" aria-label="Observation trend chart"></svg>
+        </div>
+        <ul id="results"></ul>
+      </section>
+
+      <section>
+        <h2>Appointments &amp; Booking</h2>
+        <p class="muted" id="appt-scope-note"></p>
+        <form id="appt-form" class="card">
+          <div class="controls">
+            <label>Start time <input type="datetime-local" id="appt-start" required></label>
+            <label>Duration (min) <input type="number" id="appt-duration" value="30" min="10" max="240" style="width:6rem"></label>
+          </div>
+          <div class="controls">
+            <textarea id="appt-note" placeholder="Visit reason or clinical notes…"></textarea>
+          </div>
+          <div class="controls">
+            <button type="submit" id="appt-submit">Book appointment</button>
+            <span class="muted" id="appt-feedback" role="status"></span>
+          </div>
+        </form>
+        <ul id="appointments"></ul>
+      </section>
+    </section>
+
+    <p id="error" class="error" hidden></p>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    let client = null, practitioner = null, patients = [], currentPatient = null, obsList = [];
+    let canWriteAppt = false;
+
+    const params = new URLSearchParams(location.search);
+    const cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
+
+    function showError(msg) {
+      const node = $("error");
+      node.hidden = false;
+      node.textContent = msg || "Authentication failed.";
     }
-  }
 
-  const $ = id => document.getElementById(id);
-  const screenRoot = $("screen");
-  const statusLine = $("status");
-  const historyRows = [];
-  let fhirClient = null, practitioner = null, patientList = [], patient = null;
-  let category = 2, group = "", active = "", dates = [], failure = "", canWriteAppointments = false;
-
-  const element = (tag, text, cls = "") => {
-    const n = document.createElement(tag);
-    n.textContent = text;
-    if (cls) n.className = cls;
-    return n;
-  };
-  const box = (cls, ...nodes) => {
-    const d = element("div", "", cls);
-    d.append(...nodes);
-    return d;
-  };
-  const button = (text, fn, cls = "") => {
-    const b = element("button", text, cls);
-    b.type = "button";
-    b.onclick = fn;
-    return b;
-  };
-  const check = (text, checked, onChange) => {
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.checked = checked;
-    input.onchange = () => onChange(input.checked);
-    const lbl = document.createElement("label");
-    lbl.append(input, text);
-    return lbl;
-  };
-
-  function formatName(res) {
-    const names = Array.isArray(res?.name) ? res.name : [];
-    let fallback = "";
-    for (const n of names) {
-      const given = Array.isArray(n?.given) ? n.given.join(" ") : "";
-      const txt = n?.text?.trim() || (given + " " + (n?.family || "")).trim();
-      if (txt && n.use === "official") return txt;
-      fallback ||= txt;
+    function formatName(res) {
+      const names = Array.isArray(res?.name) ? res.name : [];
+      const official = names.find(n => n.use === "official") || names[0];
+      if (!official) return "Name not recorded";
+      if (official.text) return official.text;
+      const given = Array.isArray(official.given) ? official.given.join(" ") : "";
+      return (given + " " + (official.family || "")).trim() || "Name not recorded";
     }
-    return fallback || missing;
-  }
 
-  function formatAge(birth) {
-    if (!/^\d{4}-\d\d-\d\d$/.test(birth || "")) return missing;
-    const [y, m, d] = birth.split("-").map(Number);
-    const now = new Date();
-    let age = now.getFullYear() - y;
-    if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age--;
-    return age < 0 ? missing : age + " yrs";
-  }
+    function formatAge(birthDate) {
+      if (!birthDate) return "age not recorded";
+      const [y, m, d] = birthDate.split("-").map(Number);
+      const now = new Date();
+      let age = now.getFullYear() - y;
+      if (now.getMonth() + 1 < (m || 1) || (now.getMonth() + 1 === (m || 1) && now.getDate() < (d || 1))) age--;
+      return age + " years";
+    }
 
-  function formatDate(val) {
-    if (!val) return "";
-    const day = val.split("T")[0];
-    if (day.length !== 10 || isNaN(Date.parse(day))) return day;
-    return new Date(day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-  }
+    function obsLabel(o) {
+      return o.code?.text || o.code?.coding?.[0]?.display || o.code?.coding?.[0]?.code || "Observation";
+    }
 
-  const unit = q => (q?.unit || q?.code) === "mm[Hg]" ? "mmHg" : (q?.unit || q?.code || "");
-  const label = concept => concept?.text || concept?.coding?.[0]?.display || concept?.coding?.[0]?.code || "";
-  const displayNum = v => typeof v === "number" ? String(Number(v.toFixed(2))) : String(v ?? "");
-
-  function resultText(item) {
-    const q = item.valueQuantity;
-    if (q?.value != null) return ((q.comparator || "") + displayNum(q.value) + " " + unit(q)).trim();
-    if (item.valueBoolean != null) return item.valueBoolean ? "Yes" : "No";
-    if (item.valueCodeableConcept) return label(item.valueCodeableConcept);
-    return item.valueString ?? item.valueInteger ?? item.valueDateTime ?? label(item.dataAbsentReason) ?? missing;
-  }
-
-  function classify(row) {
-    for (const c of row.code?.coding || []) {
-      if ((!c.system || c.system === "http://loinc.org") && tests.has(c.code)) {
-        const t = tests.get(c.code);
-        return { ...t, key: t.name === "Blood pressure" ? "pressure" : c.code };
+    function obsValueText(o) {
+      const q = o.valueQuantity;
+      if (q?.value != null) return q.value + (q.unit ? " " + q.unit : "");
+      if (o.valueString) return o.valueString;
+      if (Array.isArray(o.component) && o.component.length) {
+        return o.component.map(c => (c.code?.coding?.[0]?.display || "Part") + ": " + (c.valueQuantity?.value ?? "")).join(", ");
       }
-    }
-    const cats = (row.category || []).flatMap(cat => (cat.coding || []).map(c => c.code));
-    const sec = cats.includes("laboratory") ? 2 : cats.includes("vital-signs") ? 0 : 3;
-    const grp = sec === 2 ? "Other laboratory tests" : sec === 3 ? "Other observations" : "";
-    const c = row.code?.coding?.[0];
-    return { section: sec, group: grp, name: label(row.code) || "Observation", key: c?.code || label(row.code) || String(Math.random()), order: Infinity };
-  }
-
-  function timing(row) {
-    const raw = row.effectiveDateTime || row.effectiveInstant || row.effectivePeriod?.start || row.issued || "";
-    const day = raw.split("T")[0];
-    const stamp = /^\d{4}-\d\d-\d\d$/.test(day) ? Date.parse(raw) : NaN;
-    return { day, stamp };
-  }
-
-  function readings(row, source) {
-    const parent = classify(row);
-    const items = row.component?.length ? [...row.component] : [row];
-    return items.map((item, i) => {
-      const test = item === row ? parent : classify({ code: item.code, category: row.category });
-      const sec = item !== row && test.section === 3 ? parent.section : test.section;
-      const grp = test.group || parent.group || sections[sec];
-      const { day, stamp } = timing(row);
-      return {
-        row, item, key: test.key, name: test.name, value: resultText(item),
-        num: item.valueQuantity?.value, hasComp: Boolean(item.valueQuantity?.comparator),
-        unit: unit(item.valueQuantity), section: sec, group: grp, order: test.order,
-        day, stamp, id: source + ":" + i
-      };
-    });
-  }
-
-  function detectAppointmentWriteScope(client) {
-    const scopeStr = client?.state?.tokenResponse?.scope || "";
-    const scopes = scopeStr.split(/\s+/).filter(Boolean);
-    if (!scopes.length) return true;
-    return scopes.some(s =>
-      ["*/*.*", "user/*.*", "patient/*.*", "user/Appointment.*", "user/Appointment.write", "patient/Appointment.*", "patient/Appointment.write"].includes(s)
-    );
-  }
-
-  async function loadObservations(patientId) {
-    historyRows.length = 0;
-    failure = "";
-    if (!fhirClient) {
-      failure = "FHIR client is not ready.";
-      return;
-    }
-    const ref = String(patientId).startsWith("Patient/") ? String(patientId) : "Patient/" + patientId;
-    const rows = await fhirClient.request(
-      "Observation?patient=" + encodeURIComponent(ref) + "&_count=100",
-      { flat: true, pageLimit: 2 }
-    );
-    const seen = new Set();
-    for (const r of rows || []) {
-      if (r.resourceType !== "Observation" || ["cancelled", "entered-in-error"].includes(r.status)) continue;
-      const sid = r.id || crypto.randomUUID();
-      if (seen.has(sid)) continue;
-      seen.add(sid);
-      historyRows.push(...readings(r, sid));
-    }
-    historyRows.sort((a, b) => (a.stamp || 0) - (b.stamp || 0));
-    if (rows?.length && !historyRows.length) failure = "No usable observations for this patient.";
-  }
-
-  const unique = list => [...new Set(list)];
-  const daysOf = rows => unique(rows.map(r => r.day).filter(Boolean)).sort();
-  const testsOf = rows => [...new Map(rows.map(r => [r.key, r])).values()].sort((a, b) => a.order - b.order);
-  const groupRows = () => historyRows.filter(r => r.section === category && r.group === group);
-
-  function chooseGroup(sec, grp) {
-    category = sec;
-    group = grp || historyRows.find(r => r.section === category)?.group || "";
-    const rows = groupRows();
-    dates = daysOf(rows).slice(-3);
-    active = testsOf(rows).find(t => dates.includes(t.day))?.key || testsOf(rows)[0]?.key || "";
-  }
-
-  function svgNode(parent, tag, attrs, text = "") {
-    const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
-    n.textContent = text;
-    parent.append(n);
-    return n;
-  }
-
-  function trendChart(series, selectedDays) {
-    const panel = box("card stack", element("h2", series[0]?.name || "Health trend"));
-    const pts = series.filter(r => Number.isFinite(r.stamp) && Number.isFinite(r.num) && !r.hasComp && r.unit);
-    if (!pts.length) {
-      panel.append(element("p", "No numeric dated observations to plot for this test.", "muted"));
-      return panel;
-    }
-    const region = box("scroll");
-    const svg = svgNode(region, "svg", { viewBox: "0 0 660 215", class: "graph", role: "img", "aria-label": series[0].name + " trend" });
-    const stamps = pts.map(r => r.stamp);
-    const first = Math.min(...stamps), last = Math.max(...stamps);
-    const vals = pts.map(r => r.num);
-    const low = Math.min(...vals), high = Math.max(...vals);
-    const x = r => first === last ? 330 : 78 + 504 * (r.stamp - first) / (last - first);
-    const y = r => high === low ? 95 : 155 - 115 * (r.num - low) / (high - low);
-
-    for (const level of [40, 97, 155]) svgNode(svg, "path", { d: "M15 " + level + " h630", stroke: "#dedfec" });
-    for (let i = 1; i < pts.length; i++) {
-      const x1 = x(pts[i - 1]), x2 = x(pts[i]);
-      svgNode(svg, "polygon", { points: [x1, 155, x1, y(pts[i - 1]), x2, y(pts[i]), x2, 155].join(" "), fill: "#efecff" });
-      svgNode(svg, "line", { x1, y1: y(pts[i - 1]), x2, y2: y(pts[i]), stroke: "#5940ce", "stroke-width": 3 });
-    }
-    for (const r of pts) {
-      const sel = selectedDays.includes(r.day);
-      if (sel) svgNode(svg, "circle", { cx: x(r), cy: y(r), r: 11, stroke: "#5940ce", fill: "#efecff" });
-      svgNode(svg, "circle", { cx: x(r), cy: y(r), r: 6, stroke: "#5940ce", "stroke-width": 3, fill: "white" });
-      svgNode(svg, "text", { x: x(r), y: y(r) - 14, "text-anchor": "middle", "font-weight": 700 }, displayNum(r.num));
-      svgNode(svg, "text", { x: x(r), y: 196, "text-anchor": "middle" }, formatDate(r.day));
-    }
-    panel.append(region, element("p", "Unit: " + pts[0].unit + " · Highlighted rings match selected dates.", "chart-note"));
-    return panel;
-  }
-
-  function dialog(title, content, saveLabel, onSubmit) {
-    const h = element("h2", title);
-    h.id = "dialogTitle";
-    const sub = element("button", saveLabel);
-    sub.type = "submit";
-    $("form").replaceChildren(h, content, box("row", button("Cancel", () => $("modal").close(), "link"), sub));
-    $("form").onsubmit = e => {
-      e.preventDefault();
-      if (onSubmit()) $("modal").close();
-    };
-    $("modal").showModal();
-  }
-
-  function chooseDates() {
-    const picked = new Set(dates);
-    const body = box("stack", element("p", "Pick 1 to 3 dates to compare."));
-    const err = element("p", "", "muted");
-    for (const d of daysOf(groupRows()).reverse()) {
-      body.append(check(formatDate(d) || d, picked.has(d), on => on ? picked.add(d) : picked.delete(d)));
-    }
-    body.append(err);
-    dialog("Select dates", body, "Apply", () => {
-      if (!picked.size || picked.size > 3) { err.textContent = "Choose between 1 and 3 dates."; return false; }
-      dates = [...picked].sort();
-      renderWorkspace();
-      return true;
-    });
-  }
-
-  function renderWorkspace() {
-    screenRoot.replaceChildren();
-    const tabs = box("switch");
-    for (const sec of [2, 0, 1, 3]) {
-      const b = button(sec === 2 ? "Lab results" : sections[sec], () => { chooseGroup(sec); renderWorkspace(); });
-      b.setAttribute("aria-pressed", String(category === sec));
-      tabs.append(b);
-    }
-    screenRoot.append(box("row", element("h1", "Patient health overview"), tabs));
-
-    if (failure || !historyRows.length) {
-      screenRoot.append(box("card", failure || "No observations found for this patient."));
-      return;
+      return "Recorded";
     }
 
-    const rows = groupRows();
-    if (!rows.length) {
-      screenRoot.append(box("card", "No results in this category."));
-      return;
+    function detectWriteScope(fhir) {
+      const scope = fhir?.state?.tokenResponse?.scope || "";
+      const list = scope.split(/\s+/).filter(Boolean);
+      if (!list.length) return true;
+      return list.some(s => ["*/*.*", "user/*.*", "patient/*.*", "user/Appointment.*", "user/Appointment.write", "patient/Appointment.*", "patient/Appointment.write"].includes(s));
     }
 
-    const grpSelect = element("select", "");
-    for (const g of unique(historyRows.filter(r => r.section === category).map(r => r.group))) {
-      grpSelect.add(new Option(g, g, false, g === group));
-    }
-    grpSelect.onchange = () => { chooseGroup(category, grpSelect.value); renderWorkspace(); };
-
-    const testOpts = testsOf(rows);
-    const testSelect = element("select", "");
-    for (const t of testOpts) testSelect.add(new Option(t.name, t.key, false, t.key === active));
-    testSelect.onchange = () => { active = testSelect.value; renderWorkspace(); };
-
-    const lblGrp = element("label", "Group"); lblGrp.append(grpSelect);
-    const lblTest = element("label", "Test"); lblTest.append(testSelect);
-    screenRoot.append(box("controls card", lblGrp, lblTest, button("Dates (" + dates.length + ")", chooseDates)));
-
-    const series = rows.filter(r => r.key === active);
-    const chart = trendChart(series, dates);
-    const side = box("card stack",
-      element("h2", "Selected snapshot"),
-      element("p", "Patient: " + formatName(patient), "muted"),
-      element("p", "Provider: " + (practitioner ? formatName(practitioner) : "Not identified"), "muted"),
-      element("p", "Observations in group: " + rows.length, "muted")
-    );
-    screenRoot.append(box("grid", chart, side));
-
-    const tbl = document.createElement("table");
-    const head = tbl.createTHead().insertRow();
-    for (const h of ["Test", ...dates.map(d => formatDate(d) || d)]) {
-      const th = element("th", h); th.scope = "col"; head.append(th);
-    }
-    const body = tbl.createTBody();
-    for (const t of testOpts) {
-      const tr = body.insertRow();
-      if (t.key === active) tr.className = "selected";
-      const th = element("th", ""); th.scope = "row";
-      th.append(button(t.name, () => { active = t.key; renderWorkspace(); }));
-      tr.append(th);
-      for (const d of dates) {
-        const matches = rows.filter(r => r.key === t.key && r.day === d);
-        const td = tr.insertCell();
-        if (!matches.length) td.textContent = "—";
-        for (const m of matches) td.append(box("reading", element("strong", m.value), element("small", m.unit)));
-      }
-    }
-    screenRoot.append(box("card stack", element("h2", "Dated comparison"), box("scroll", tbl)));
-  }
-
-  function formatAppointment(appt) {
-    const start = appt.start ? formatDate(appt.start) + " " + (appt.start.split("T")[1] || "").slice(0, 5) : "TBD";
-    const end = appt.end ? (appt.end.split("T")[1] || "").slice(0, 5) : "";
-    return {
-      id: appt.id || "—",
-      status: appt.status || "unknown",
-      time: end ? start + " – " + end : start,
-      desc: appt.description || "Scheduled visit"
-    };
-  }
-
-  async function fetchAppointments(patientId, practitionerId) {
-    if (!fhirClient) return [];
-    const queries = [
-      patientId && "Appointment?patient=" + encodeURIComponent("Patient/" + patientId) + "&_count=50",
-      practitionerId && "Appointment?actor=" + encodeURIComponent("Practitioner/" + practitionerId) + "&_count=50"
-    ].filter(Boolean);
-    const map = new Map();
-    for (const q of queries) {
+    async function searchResources(type, query) {
       try {
-        const list = await fhirClient.request(q, { flat: true, pageLimit: 1 });
-        for (const r of list || []) if (r?.resourceType === "Appointment") map.set(r.id || JSON.stringify(r), r);
-      } catch {}
+        const rows = await client.request(`${type}?${query}`, { flat: true, pageLimit: 2 });
+        return Array.isArray(rows) ? rows.filter(r => r?.resourceType === type) : [];
+      } catch {
+        return [];
+      }
     }
-    return [...map.values()].sort((a, b) => Date.parse(b.start || 0) - Date.parse(a.start || 0));
-  }
 
-  function openAppointmentsModal() {
-    if (!patient?.id || !fhirClient) return;
-    const startInput = document.createElement("input");
-    startInput.type = "datetime-local";
-    startInput.required = true;
-    const noteInput = document.createElement("textarea");
-    noteInput.placeholder = "Reason for visit…";
-    const feedback = element("p", canWriteAppointments ? "" : "Read-only token: Appointment write scope may be missing.", canWriteAppointments ? "muted" : "pill warn");
-    const listWrap = box("stack", element("h3", "Existing appointments"));
-    const listBox = box("stack");
-    listWrap.append(listBox);
+    function fillPatientSelect(filter = "") {
+      const q = filter.trim().toLowerCase();
+      const filtered = q ? patients.filter(p => (formatName(p) + " " + p.id).toLowerCase().includes(q)) : patients;
+      const sel = $("patient-select");
+      sel.textContent = "";
+      for (const p of filtered) {
+        sel.add(new Option(`${formatName(p)} (${p.id.slice(0, 8)}…)`, p.id, false, p.id === currentPatient?.id));
+      }
+    }
 
-    const body = box("stack",
-      element("p", "Patient: " + formatName(patient) + " (" + patient.id + ")"),
-      element("label", "Start time"), startInput,
-      element("label", "Notes"), noteInput,
-      feedback, listWrap
-    );
+    function renderChart(selectedKey) {
+      const svg = $("trend-svg");
+      svg.textContent = "";
+      const matching = obsList
+        .filter(o => obsLabel(o) === selectedKey && o.valueQuantity?.value != null && o.effectiveDateTime)
+        .map(o => ({ t: Date.parse(o.effectiveDateTime), v: Number(o.valueQuantity.value), u: o.valueQuantity.unit || "", d: o.effectiveDateTime.slice(0, 10) }))
+        .filter(p => Number.isFinite(p.t) && Number.isFinite(p.v))
+        .sort((a, b) => a.t - b.t);
 
-    async function refreshList() {
-      listBox.replaceChildren(element("p", "Loading appointments…", "muted"));
-      const items = await fetchAppointments(patient.id, practitioner?.id);
-      listBox.replaceChildren();
+      $("obs-summary").textContent = matching.length ? `${matching.length} numeric readings (${matching[0].u})` : "No numeric series for chart";
+      if (!matching.length) return;
+
+      const minT = matching[0].t, maxT = matching[matching.length - 1].t;
+      const vals = matching.map(p => p.v);
+      const minV = Math.min(...vals), maxV = Math.max(...vals);
+      const x = p => minT === maxT ? 320 : 60 + 520 * (p.t - minT) / (maxT - minT);
+      const y = p => maxV === minV ? 105 : 165 - 125 * (p.v - minV) / (maxV - minV);
+
+      const addEl = (tag, attrs, text) => {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+        if (text) el.textContent = text;
+        svg.appendChild(el);
+      };
+
+      addEl("line", { x1: 40, y1: 170, x2: 610, y2: 170, stroke: "#dfdff0", "stroke-width": 2 });
+      if (matching.length > 1) {
+        const pts = matching.map(p => `${x(p)},${y(p)}`).join(" ");
+        addEl("polyline", { fill: "none", stroke: "#5940ce", "stroke-width": 3, points: pts });
+      }
+      for (const p of matching) {
+        const cx = x(p), cy = y(p);
+        addEl("circle", { cx, cy, r: 5, fill: "#aff2de", stroke: "#5940ce", "stroke-width": 2.5 });
+        addEl("text", { x: cx, y: cy - 10, "text-anchor": "middle", "font-size": 12, fill: "#202043" }, String(p.v));
+        addEl("text", { x: cx, y: 192, "text-anchor": "middle", "font-size": 11, fill: "#545476" }, p.d);
+      }
+    }
+
+    async function loadAppointments(patientId) {
+      const list = $("appointments");
+      list.textContent = "";
+      const queries = [`patient=${encodeURIComponent("Patient/" + patientId)}&_count=30`];
+      if (practitioner?.id) queries.push(`actor=${encodeURIComponent("Practitioner/" + practitioner.id)}&_count=30`);
+      const map = new Map();
+      for (const q of queries) {
+        const rows = await searchResources("Appointment", q);
+        for (const r of rows) map.set(r.id || JSON.stringify(r), r);
+      }
+      const items = [...map.values()].sort((a, b) => Date.parse(b.start || 0) - Date.parse(a.start || 0));
       if (!items.length) {
-        listBox.append(element("p", "No appointments found.", "muted"));
+        const li = document.createElement("li");
+        li.textContent = "No appointments recorded.";
+        list.appendChild(li);
         return;
       }
       for (const a of items) {
-        const info = formatAppointment(a);
-        listBox.append(box("card soft stack",
-          box("row", element("strong", info.time), element("span", info.status, "pill")),
-          element("p", info.desc),
-          element("small", "ID: " + info.id)
-        ));
+        const li = document.createElement("li");
+        li.textContent = `${a.start || "TBD"} · [${a.status || "booked"}] ${a.description || "Follow-up visit"}`;
+        list.appendChild(li);
       }
     }
 
-    dialog("Appointments & Booking", body, "Book appointment", () => {
-      if (!canWriteAppointments) {
-        feedback.textContent = "Cannot create Appointment: missing write scope in token.";
-        feedback.className = "pill warn";
-        return false;
+    async function selectPatient(p) {
+      currentPatient = p;
+      $("qr").hidden = true;
+      $("identity").textContent = `${formatName(p)} · ${p.gender || "gender not recorded"} · ${p.birthDate || "birth date not recorded"} · ${formatAge(p.birthDate)}`;
+
+      obsList = await searchResources("Observation", `patient=${encodeURIComponent("Patient/" + p.id)}&_count=100`);
+      const ul = $("results");
+      ul.textContent = "";
+      if (!obsList.length) {
+        const li = document.createElement("li");
+        li.textContent = "None recorded";
+        ul.appendChild(li);
+      } else {
+        for (const o of obsList.slice(0, 25)) {
+          const li = document.createElement("li");
+          li.textContent = `${obsLabel(o)}: ${obsValueText(o)}`;
+          ul.appendChild(li);
+        }
       }
-      if (!startInput.value) { feedback.textContent = "Select a date and time."; return false; }
-      const s = new Date(startInput.value);
+
+      const keys = [...new Set(obsList.map(obsLabel))];
+      const sel = $("obs-select");
+      sel.textContent = "";
+      for (const k of keys) sel.add(new Option(k, k));
+      renderChart(keys[0] || "");
+      await loadAppointments(p.id);
+    }
+
+    $("patient-search").addEventListener("input", e => fillPatientSelect(e.target.value));
+    $("patient-select").addEventListener("change", e => {
+      const p = patients.find(x => x.id === e.target.value);
+      if (p) selectPatient(p);
+    });
+    $("obs-select").addEventListener("change", e => renderChart(e.target.value));
+    $("qr-btn").addEventListener("click", () => {
+      if (!currentPatient?.id || typeof QRCode !== "function") return;
+      const box = $("qr");
+      box.hidden = false;
+      box.textContent = "";
+      new QRCode(box, { text: currentPatient.id, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+    });
+
+    $("appt-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!currentPatient?.id) return;
+      if (!canWriteAppt) {
+        $("appt-feedback").textContent = "Token does not include Appointment write scope.";
+        return;
+      }
+      const startVal = $("appt-start").value;
+      if (!startVal) return;
+      const dur = Math.max(10, Number($("appt-duration").value) || 30);
+      const startDate = new Date(startVal);
       const payload = {
         resourceType: "Appointment",
         status: "booked",
-        start: s.toISOString(),
-        end: new Date(s.getTime() + 30 * 60000).toISOString(),
-        description: noteInput.value.trim() || "Follow-up visit",
+        start: startDate.toISOString(),
+        end: new Date(startDate.getTime() + dur * 60000).toISOString(),
+        description: $("appt-note").value.trim() || "Provider follow-up visit",
         participant: [
-          { actor: { reference: "Patient/" + patient.id }, status: "accepted" },
+          { actor: { reference: "Patient/" + currentPatient.id }, status: "accepted" },
           ...(practitioner?.id ? [{ actor: { reference: "Practitioner/" + practitioner.id }, status: "accepted" }] : [])
         ]
       };
-      fhirClient.create(payload).then(
-        created => {
-          feedback.textContent = "Created Appointment/" + (created.id || "ok");
-          feedback.className = "pill";
-          refreshList();
-        },
-        err => {
-          feedback.textContent = "Write rejected: " + (err?.message || "check permissions");
-          feedback.className = "pill warn";
-        }
-      );
-      return false;
+      try {
+        const created = await client.create(payload);
+        $("appt-feedback").textContent = `Booked Appointment/${created.id || "ok"}`;
+        $("appt-note").value = "";
+        await loadAppointments(currentPatient.id);
+      } catch (err) {
+        $("appt-feedback").textContent = err?.message || "Sandbox rejected Appointment create.";
+      }
     });
 
-    refreshList();
-  }
+    $("sign-out").addEventListener("click", e => {
+      e.preventDefault();
+      sessionStorage.clear();
+      location.href = "./launch.html";
+    });
 
-  function openPatientQr() {
-    if (!patient?.id || typeof qrcode !== "function") return;
-    const qr = qrcode(0, "M");
-    qr.addData(patient.id);
-    qr.make();
-    const qrBox = box("", "");
-    qrBox.id = "patient-qr";
-    qrBox.innerHTML = qr.createSvgTag({ scalable: true, title: "Patient ID QR" });
-    dialog("Patient QR", box("stack", element("p", "Patient ID only: " + patient.id), qrBox), "Done", () => true);
-  }
-
-  function renderIdentity() {
-    const name = formatName(patient);
-    $("avatar").textContent = name.split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-    $("identity").replaceChildren(
-      element("strong", name),
-      element("span", "Gender · " + (patient.gender || missing)),
-      element("span", "Born · " + (formatDate(patient.birthDate) || missing)),
-      element("span", "Age · " + formatAge(patient.birthDate))
-    );
-    $("identity").hidden = $("account").hidden = false;
-  }
-
-  function fillPatientSelect(filter = "") {
-    const q = filter.trim().toLowerCase();
-    const list = q ? patientList.filter(p => (formatName(p) + " " + p.id).toLowerCase().includes(q)) : patientList;
-    const sel = $("patient-select");
-    sel.replaceChildren();
-    for (const p of list) sel.add(new Option(formatName(p) + " (" + p.id.slice(0, 8) + "…)", p.id, false, p.id === patient?.id));
-  }
-
-  async function selectPatient(p) {
-    patient = p;
-    historyRows.length = 0;
-    failure = "";
-    renderIdentity();
-    statusLine.hidden = false;
-    statusLine.textContent = "Loading observations…";
-    try { await loadObservations(patient.id); }
-    catch { historyRows.length = 0; failure = "Could not load observations."; }
-    const init = historyRows.find(r => r.section === 2) || historyRows[0];
-    chooseGroup(init?.section ?? 2, init?.group);
-    statusLine.hidden = true;
-    renderWorkspace();
-  }
-
-  async function initApp() {
-    try {
-      fhirClient = await FHIR.oauth2.ready();
-      canWriteAppointments = detectAppointmentWriteScope(fhirClient);
-      if (typeof fhirClient.getFhirUser === "function") {
+    FHIR.oauth2.ready().then(async fhir => {
+      client = fhir;
+      canWriteAppt = detectWriteScope(client);
+      if (typeof client.getFhirUser === "function") {
         try {
-          const user = await fhirClient.getFhirUser();
+          const user = await client.getFhirUser();
           if (user?.resourceType === "Practitioner") practitioner = user;
         } catch {}
       }
-      $("provider-bar").hidden = false;
-      if (practitioner) {
-        $("provider-pill").hidden = false;
-        $("provider-pill").className = "pill";
-        $("provider-pill").textContent = "Provider";
-        $("provider-info").textContent = "Provider: " + formatName(practitioner) + " (Practitioner/" + practitioner.id + ")";
-      } else {
-        $("provider-pill").hidden = false;
-        $("provider-pill").className = "pill warn";
-        $("provider-pill").textContent = "No Practitioner context";
-        $("provider-info").textContent = "Provider session (signed in without Practitioner user)";
-      }
-      const list = await fhirClient.request("Patient?_count=50", { flat: true, pageLimit: 1 });
-      patientList = (list || []).filter(r => r?.resourceType === "Patient");
+
+      $("signed-out").hidden = true;
+      $("workspace").hidden = false;
+      $("sign-out").hidden = false;
+      $("provider-badge").hidden = false;
+      $("provider-badge").textContent = practitioner ? "Provider" : "No Practitioner";
+      $("provider-badge").className = practitioner ? "pill" : "pill warn";
+      $("provider-info").textContent = practitioner
+        ? `${formatName(practitioner)} (Practitioner/${practitioner.id})`
+        : "Signed in without Practitioner context";
+      $("appt-scope-note").textContent = canWriteAppt
+        ? "Write scope detected: appointments can be created in supported sandboxes."
+        : "Read-only session: Appointment write scope missing.";
+      $("appt-submit").disabled = !canWriteAppt;
+
+      patients = await searchResources("Patient", "_count=50");
+      const preferredId = sessionStorage.getItem("pca_preferred_patient_id");
+      if (preferredId) sessionStorage.removeItem("pca_preferred_patient_id");
+
+      const initial =
+        (preferredId && patients.find(p => p.id === preferredId)) ||
+        (client.patient?.id && (patients.find(p => p.id === client.patient.id) || await client.patient.read().catch(() => null))) ||
+        patients[0];
+
+      if (!initial) throw new Error("No patient records available.");
       fillPatientSelect();
-      const startPatient = (fhirClient.patient?.id && patientList.find(p => p.id === fhirClient.patient.id))
-        || (fhirClient.patient?.id ? await fhirClient.patient.read() : patientList[0]);
-      if (!startPatient) throw new Error("No patient records available");
-      await selectPatient(startPatient);
-    } catch {
-      statusLine.textContent = "Please sign in with your provider account.";
-      $("signed-out").hidden = false;
-    }
-  }
-
-  $("patient-search").oninput = e => fillPatientSelect(e.target.value);
-  $("patient-select").onchange = e => {
-    const p = patientList.find(x => x.id === e.target.value);
-    if (p) selectPatient(p);
-  };
-  $("patient-qr-btn").onclick = openPatientQr;
-  $("book-btn").onclick = openAppointmentsModal;
-  $("sign-out").onclick = () => {
-    sessionStorage.clear();
-    location.replace("./launch.html");
-  };
-
-  initApp();
-</script>
+      await selectPatient(initial);
+    }).catch(err => {
+      if (cameBackFromAuth) showError(err?.message || String(err));
+    });
+  </script>
 </body>
 </html>
