@@ -3,37 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hospital Billing App</title>
-  <style>
-    body {
-      font-family: system-ui, sans-serif;
-      max-width: 700px;
-      margin: 60px auto;
-      padding: 0 20px;
-      background: #f1f5f9;
-      color: #1e293b;
-    }
-    main {
-      background: white;
-      padding: 24px;
-      border-radius: 12px;
-    }
-    a {
-      display: inline-block;
-      padding: 12px 20px;
-      background: #155e75;
-      color: white;
-      text-decoration: none;
-      border-radius: 6px;
-    }
-  </style>
+  <title>Sign in | Patient Care App</title>
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
 </head>
 <body>
   <main>
-    <h1>Hospital Billing App</h1>
-    <p>FHIR R4 billing dashboard</p>
-    <p>Data source: CMS Blue Button Sandbox</p>
-    <a href="./index.html">Open billing dashboard</a>
+    <h1>Starting sign-in…</h1>
+    <p id="status">
+      You are leaving this page for the SMART sandbox. Sign in with your provider account, then you will return to Patient Care App.
+    </p>
+    <p id="error"></p>
   </main>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var launchParam = params.get("launch");
+      var issParam = params.get("iss");
+
+      // 1 = provider-standalone, 3 = patient-standalone on SMART Health IT R4 sandbox.
+      var launchType = launchParam ? 0 : 1;
+      var launchOptions = [
+        launchType, "", "", "AUTO",
+        0, 0, 0,
+        "", "", "", "", "", "", "",
+        0, 1, ""
+      ];
+
+      var encodedSim = btoa(JSON.stringify(launchOptions))
+        .replace(/=+$/g, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
+
+      var defaultSandboxIss = "https://launch.smarthealthit.org/v/r4/sim/" + encodedSim + "/fhir";
+      var targetIss = issParam || defaultSandboxIss;
+
+      // Wildcard scopes match the sandbox SMART Configuration and cover all supported resources.
+      var scopes = [
+        "openid",
+        "fhirUser",
+        "profile",
+        "offline_access",
+        "user/*.*",
+        "patient/*.*"
+      ];
+
+      if (launchParam) {
+        scopes.unshift("launch");
+      } else {
+        scopes.push("launch/patient", "launch/encounter");
+      }
+
+      FHIR.oauth2.authorize({
+        clientId: "my_web_app",
+        scope: scopes.join(" "),
+        redirectUri: new URL("index.html", window.location.href).href,
+        iss: targetIss
+      }).catch(function (err) {
+        document.querySelector("h1").textContent = "Could not start sign-in";
+        document.getElementById("error").textContent =
+          (err && err.message) ? err.message : "Please try again. Check the sandbox connection and redirect URI.";
+      });
+    })();
+  </script>
 </body>
 </html>
