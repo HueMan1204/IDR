@@ -19,15 +19,20 @@
       var launchToken = (params.get("launch") || "").trim();
       var issParam = (params.get("iss") || "").trim();
 
-      // Provider ID(s) for standalone testing (comma-delimited shows login/picker).
+      // Provider ID(s) for standalone testing (leave empty to show all providers in the dropdown,
+      // or pass comma-delimited IDs to filter the picker).
       // EHR launch from SMART Launcher overrides this via `iss` and `launch`.
       var providerIds = (params.get("provider") || "").trim();
 
-      // Provider standalone against the SMART Health IT R4 sandbox.
-      // Slot 0 = 1 (provider standalone), slot 2 = provider ID(s),
-      // slot 5 = 0 (do not skip login so provider sign-in is shown).
+      // SMART Health IT R4 sandbox simulation array (v2 codec):
+      // Slot 0 = 2 (provider-standalone; note: 0 = provider-ehr, 1 = patient-portal, 3 = patient-standalone)
+      // Slot 1 = "" (patient IDs)
+      // Slot 2 = providerIds (provider IDs)
+      // Slot 3 = "AUTO" (encounter selection)
+      // Slot 4 = 0 (skip_login: 0 = show provider login screen)
+      // Slot 5 = 0 (skip_auth: 0 = show authorization screen if applicable)
       var launchOptions = [
-        1, "", providerIds, "AUTO",
+        2, "", providerIds, "AUTO",
         0, 0, 0,
         "", "", "", "", "", "", "",
         0, 1, ""
@@ -39,13 +44,15 @@
 
       var targetIss = issParam || (launchToken ? "https://launch.smarthealthit.org/v/r4/fhir" : sandboxIss);
 
+      // Use "user/*.*" when picking a patient inside your own app (index.html).
+      // Add "launch/patient" and "patient/*.*" only if you want the SMART sandbox
+      // to display its built-in patient picker right after provider sign-in.
       var scopes = [
         "openid",
         "fhirUser",
         "profile",
         "offline_access",
-        "user/*.*",
-        "patient/*.*"
+        "user/*.*"
       ];
       if (launchToken) {
         scopes.unshift("launch");
@@ -61,8 +68,8 @@
         authConfig.launch = launchToken;
       }
 
-      // authorize() redirects the browser. Code after it does not run
-      // unless the sandbox cannot be reached.
+      // authorize() redirects the browser. Code after it typically does not run
+      // unless the sandbox cannot be reached or configuration fails.
       FHIR.oauth2.authorize(authConfig).catch(function (error) {
         document.querySelector("h1").textContent = "Could not start provider sign-in";
         document.getElementById("error").textContent = error.message || String(error);
