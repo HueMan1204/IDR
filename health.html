@@ -1,15 +1,79 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <meta name="referrer" content="no-referrer">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Health Check | Hospital Billing &amp; Payment App</title>
+  <title>Health Check | CareCompare</title>
+  <style>
+    :root { --ink:#202043; --purple:#5940ce; --mint:#aff2de; --soft:#efecff; --line:#dfdff0; --muted:#545476; }
+    * { box-sizing:border-box }
+    body { background:#f6f6fe; color:var(--ink); font:1rem/1.5 system-ui,sans-serif; margin:0 }
+    main { width:min(760px,92%); margin:2.5rem auto; background:white; border:1px solid var(--line); border-radius:1.4rem; padding:1.75rem; display:grid; gap:1rem }
+    h1,p,ul { margin:0 }
+    .row { display:flex; gap:1rem; flex-wrap:wrap; align-items:center }
+    .pill { border-radius:2rem; padding:.25rem .75rem; font-size:.9rem; font-weight:650; background:var(--soft); color:#423692 }
+    .ok { background:var(--mint); color:#103d40 }
+    .err { background:#ffe3d3; color:#803413 }
+    code { background:#f3f3fc; padding:.15rem .4rem; border-radius:.35rem }
+    a { color:var(--purple); font-weight:650 }
+    ul { padding-left:1.25rem; display:grid; gap:.4rem }
+    .muted { color:var(--muted) }
+  </style>
 </head>
 <body>
   <main>
-    <h1>Health Check</h1>
-    <p>OK. Static hosting is working for the Hospital Billing &amp; Payment App.</p>
-    <p><a href="./">Back to the billing app</a></p>
+    <div class="row">
+      <h1>Health Check</h1>
+      <span class="pill ok" id="static-badge">Static OK</span>
+    </div>
+    <p>Static hosting is working for <strong>CareCompare</strong> (Patient Care App).</p>
+    <ul id="checks">
+      <li>FHIR Metadata (<code>/metadata</code>): <span class="pill" id="meta-status">Checking…</span></li>
+      <li>SMART Configuration (<code>/.well-known/smart-configuration</code>): <span class="pill" id="smart-status">Checking…</span></li>
+      <li>QR library (<code>qrcode</code>): <span class="pill" id="qr-status">Checking…</span></li>
+    </ul>
+    <p class="muted" id="detail">Target server: https://launch.smarthealthit.org/v/r4/fhir</p>
+    <div class="row">
+      <a href="./index.html">Back to CareCompare</a>
+      <a href="./launch.html">Sign in (SMART Launcher)</a>
+    </div>
   </main>
+  <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"
+    integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
+  <script>
+    (async function () {
+      const base = "https://launch.smarthealthit.org/v/r4/fhir";
+      const setBadge = (id, text, cls) => {
+        const el = document.getElementById(id);
+        el.textContent = text;
+        el.className = "pill " + cls;
+      };
+
+      try {
+        const res = await fetch(base + "/metadata", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const cap = await res.json();
+        setBadge("meta-status", "OK (FHIR " + (cap.fhirVersion || "R4") + ")", "ok");
+      } catch (e) {
+        setBadge("meta-status", "Failed (" + (e?.message || "error") + ")", "err");
+      }
+
+      try {
+        const res = await fetch(base + "/.well-known/smart-configuration", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const cfg = await res.json();
+        const scopes = Array.isArray(cfg.scopes_supported) ? cfg.scopes_supported.length : 0;
+        setBadge("smart-status", "OK (" + scopes + " scopes)", "ok");
+      } catch (e) {
+        setBadge("smart-status", "Failed (" + (e?.message || "error") + ")", "err");
+      }
+
+      window.addEventListener("load", () => {
+        if (typeof qrcode === "function") setBadge("qr-status", "Loaded", "ok");
+        else setBadge("qr-status", "Unavailable", "err");
+      });
+    })();
+  </script>
 </body>
 </html>
