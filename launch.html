@@ -6,67 +6,152 @@
   <meta name="referrer" content="no-referrer">
   <title>Provider Sign in | Patient Care App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 2rem auto;
+      max-width: 40rem;
+      padding: 0 1rem;
+      line-height: 1.5;
+      color: #202043;
+      background: #f6f6fe;
+    }
+    main {
+      background: #fff;
+      border: 1px solid #dfdff0;
+      border-radius: 1rem;
+      padding: 1.5rem;
+    }
+    h1 { margin: 0 0 0.5rem; font-size: 1.35rem; }
+    p { margin: 0.4rem 0; color: #4a4a6a; }
+    .error { color: #8a1f1f; font-weight: 600; }
+    .actions { margin-top: 1rem; display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    button, a.btn {
+      font: inherit;
+      padding: 0.55rem 1rem;
+      border-radius: 0.6rem;
+      border: 0;
+      background: #5940ce;
+      color: #fff;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #efecff;
+      color: #423692;
+    }
+  </style>
 </head>
 <body>
   <main>
-    <h1>Starting provider sign-in…</h1>
-    <p id="provider-note">Provider-only SMART launch (no patient-standalone fallback).</p>
-    <p id="error" role="alert"></p>
+    <h1 id="title">Starting provider sign-in…</h1>
+    <p id="status">
+      Redirecting to SMART authorization for your provider session. You will return to Patient Care App.
+    </p>
+    <p id="error" class="error" role="alert" hidden></p>
+    <div class="actions" id="actions" hidden>
+      <button type="button" id="retry">Try again</button>
+      <button type="button" id="clear-retry" class="secondary">Clear session &amp; retry</button>
+      <a class="btn secondary" href="./index.html">Back to app</a>
+    </div>
   </main>
+
   <script>
     (function () {
-      var params = new URLSearchParams(window.location.search);
-      var launchParam = (params.get("launch") || "").trim();
-      var issParam = (params.get("iss") || "").trim();
-      var providerId = (params.get("provider") || "").trim();
+      const DEFAULT_FHIR_ISS = "https://launch.smarthealthit.org/v/r4/fhir";
+      const params = new URLSearchParams(window.location.search);
 
-      if (providerId) {
-        sessionStorage.setItem("pca_preferred_provider_id", providerId);
-        document.getElementById("provider-note").textContent =
-          "Preferred Provider ID noted for session: " + providerId + " (enforced by sandbox/launcher).";
+      const launchParam = (params.get("launch") || "").trim();
+      const issParam = (params.get("iss") || "").trim();
+      const providerParam = (params.get("provider") || "").trim();
+
+      const titleEl = document.getElementById("title");
+      const statusEl = document.getElementById("status");
+      const errorEl = document.getElementById("error");
+      const actionsEl = document.getElementById("actions");
+
+      if (providerParam) {
+        sessionStorage.setItem("pca_preferred_provider_id", providerParam);
       }
 
-      // Provider Standalone Launch (slot 0 = 1, skip_login = 0 so sandbox shows provider login if supported)
-      var providerLaunchOptions = [
-        1, "", "", "AUTO",
-        0, 0, 0,
-        "", "", "", "", "", "", "",
-        0, 1, ""
-      ];
-
-      var fallbackProviderIss = "https://launch.smarthealthit.org/v/r4/sim/"
-        + btoa(JSON.stringify(providerLaunchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
-        + "/fhir";
-
-      var targetIss = issParam || fallbackProviderIss;
-
-      // Provider-only scopes: keep `launch` when EHR-launched; omit `launch/patient` on standalone
-      var scopes = [
-        "openid",
-        "fhirUser",
-        "profile",
-        "offline_access",
-        "user/*.*",
-        "patient/*.*"
-      ];
-      if (launchParam) {
-        scopes.unshift("launch");
+      // Provider Standalone fallback only when opened directly without iss/launch.
+      // Slot 0 = 1 (provider standalone), slot 5 = 0 (show login/picker if supported).
+      function buildFallbackProviderIss() {
+        const launchOptions = [
+          1, "", "", "AUTO",
+          0, 0, 0,
+          "", "", "", "", "", "", "",
+          0, 1, ""
+        ];
+        const encoded = btoa(JSON.stringify(launchOptions))
+          .replace(/=+$/g, "")
+          .replace(/\+/g, "-")
+          .replace(/\//g, "_");
+        return "https://launch.smarthealthit.org/v/r4/sim/" + encoded + "/fhir";
       }
 
-      var authConfig = {
-        clientId: "my_web_app",
-        scope: scopes.join(" "),
-        redirectUri: new URL("./index.html", window.location.href).href,
-        iss: targetIss
-      };
-      if (launchParam) {
-        authConfig.launch = launchParam;
+      function buildAuthConfig() {
+        const targetIss = issParam || (launchParam ? DEFAULT_FHIR_ISS : buildFallbackProviderIss());
+
+        const scopes = [
+          "openid",
+          "fhirUser",
+          "profile",
+          "offline_access",
+          "user/*.*",
+          "patient/*.*"
+        ];
+
+        if (launchParam) {
+          scopes.unshift("launch");
+        } else {
+          scopes.push("launch/patient", "launch/encounter");
+        }
+
+        const config = {
+          clientId: "my_web_app",
+          scope: scopes.join(" "),
+          redirectUri: new URL("./index.html", window.location.href).href,
+          iss: targetIss
+        };
+
+        if (launchParam) {
+          config.launch = launchParam;
+        }
+
+        return config;
       }
 
-      FHIR.oauth2.authorize(authConfig).catch(function (error) {
-        document.querySelector("h1").textContent = "Could not start provider sign-in";
-        document.getElementById("error").textContent = error && error.message ? error.message : String(error);
+      function showFailure(err) {
+        titleEl.textContent = "Could not start provider sign-in";
+        errorEl.hidden = false;
+        errorEl.textContent = (err && err.message) || String(err) || "Authorization failed.";
+        actionsEl.hidden = false;
+      }
+
+      async function startAuth() {
+        errorEl.hidden = true;
+        errorEl.textContent = "";
+        titleEl.textContent = "Starting provider sign-in…";
+        statusEl.textContent = launchParam
+          ? "Using EHR launch context from SMART Launcher…"
+          : "Using SMART sandbox issuer…";
+
+        try {
+          await FHIR.oauth2.authorize(buildAuthConfig());
+        } catch (err) {
+          showFailure(err);
+        }
+      }
+
+      document.getElementById("retry").addEventListener("click", startAuth);
+      document.getElementById("clear-retry").addEventListener("click", function () {
+        sessionStorage.clear();
+        startAuth();
       });
+
+      startAuth();
     })();
   </script>
 </body>
