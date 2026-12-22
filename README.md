@@ -117,10 +117,12 @@ This app uses **Section 5** to build an **International Patient Summary (IPS)** 
 
 | File | Purpose |
 | --- | --- |
-| `launch.html` | Clears old sessions and starts provider sign-in with `FHIR.oauth2.authorize()`. |
-| `index.html` | Main dashboard: tabs, patient search, trend chart, DOS filter checkboxes across 7 sections, appointment booking with `.ics` reminders, Week/Month Provider Calendar, and IPS QR link builder. |
-| `README.md` | Setup guide, requirement notes, and flow diagram. |
-| `.nojekyll` | Tells GitHub Pages to serve the static files directly. |
+| `launch.html` | Starts provider login. |
+| `index.html` | Main app: patient search, charts, DOS filters, calendar, and QR links. |
+| `health.html` | Checks hosting, FHIR metadata, SMART config, and QR script. |
+| `README.md` | Setup guide and notes. |
+| `.nojekyll` | Serves files as-is on GitHub Pages. |
+| `.gitattributes` | Keeps text line endings as LF. |
 
 ## Diagram
 
@@ -169,8 +171,6 @@ sequenceDiagram
   V-->>I: Hosted SHL URL
   I-->>P: Show #shlink:/ URL + QR code
 ```
-1. Fork `https://github.com/HueMan1204/PatientCareApp` (keeping `.nojekyll`).
-2. In **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/(root)**, and click **Save**.
-3. Wait 1–2 minutes, then open `https://<owner>.github.io/<repo>/launch.html`.
+
 
 References: [SMART App Launch](https://hl7.org/fhir/smart-app-launch/) · [FHIR R4](https://hl7.org/fhir/R4/) · [International Patient Summary](https://hl7.org/fhir/uv/ips/) · [SMART Health Links](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html)
