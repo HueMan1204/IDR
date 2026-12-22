@@ -97,11 +97,78 @@ The starter app was a single-patient standalone page (`My summary`) that signed 
 
 ## Requirement 5: Responsible development
 
-- **Test data (Synthetic Only):** All data comes from the public SMART Health IT R
+- **Test data (Synthetic Only):** All data comes from the public SMART Health IT R4 sandbox (`launch.smarthealthit.org`), which uses fake (Synthea) patients. Do not use this app with real patient data.
+- **What the app can access:** With `user/*.*`, the app reads synthetic `Practitioner`, `Patient`, `Encounter`, `Condition`, `AllergyIntolerance`, `MedicationRequest`, `Immunization`, `Observation`, and reads/creates `Appointment` records (using browser `localStorage` if the sandbox is read-only).
+- **Keeping secrets out of GitHub and the demo video:**
+  - **GitHub:** Only holds static HTML/CSS/JS files—no passwords, client secrets, or tokens.
+  - **Browser & downloads:** The OAuth `access_token` stays only in the tab's `sessionStorage` and is deleted when clicking **Sign out**. Downloaded `.ics` reminder files only hold the visit date and note. For SMART Health Links, the encryption key is created in the browser and placed after `#` in the link (`#shlink:/…`), so it is not sent to the viewer server.
+  - **Demo video:** The app does not show tokens on screen, the login box hides the password, and browser DevTools stay closed during recording.
+
+## Requirement 6: "Kill the Clipboard" feature (Optional)
+
+**Requirement 6: Not applicable (provider app), with IPS + SMART Health Link QR sharing included.**
+This app is built for doctors rather than patient check-in forms, so this requirement is marked *Not applicable*. Still, **Section 5** builds an **International Patient Summary (IPS)** and **SMART Health Link** QR code (`ipsBundle()` and `createHealthLink()`):
+
+1. Packs the patient's info, Problems, Allergies, Medications, Immunizations, Vital Signs, and Lab Results into a standard FHIR IPS document Bundle.
+2. Encrypts the summary in the browser with `jose` (AES-256-GCM), uploads the encrypted file to the demo server (`api.vaxx.link`), and turns the link into a **QR code**.
+3. **Why it helps:** A patient or another doctor can scan the QR code on a phone to view the summary right away, cutting down on paper printouts and re-typing records at the next visit.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `launch.html` | Clears old sessions and starts provider sign-in with `FHIR.oauth2.authorize()`. |
+| `index.html` | Main dashboard: tabs, patient search, trend chart, DOS filter checkboxes across 7 sections, appointment booking with `.ics` reminders, Week/Month Provider Calendar, and IPS QR link builder. |
+| `README.md` | Setup guide, requirement notes, and flow diagram. |
+| `.nojekyll` | Tells GitHub Pages to serve the static files directly. |
+
+## Diagram
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor P as Provider
+  participant L as launch.html
+  participant A as SMART Sandbox (Auth)
+  participant I as index.html
+  participant F as SMART FHIR Server
+  participant J as jose (Encrypt)
+  participant V as api.vaxx.link
+
+  P->>L: Open launch.html
+  L->>A: authorize() (provider-standalone, user/*.*, PKCE)
+  A-->>P: Provider Login + Approve
+  A->>I: Redirect with ?code & state
+  I->>A: ready() trades code for token
+  A-->>I: access_token + Practitioner ID
+
+  Note over P,F: Load Directory & Calendar
+  I->>F: GET Practitioner/{id}, Patient?_count=50, Appointment?_count=100
+  F-->>I: Provider info, patients & appointments
+  P->>I: Open Provider Calendar tab
+  I-->>P: Show Week or Month schedule
+
+  Note over P,F: View Patient Chart & Filter by DOS
+  P->>I: Search Name/Age & click View Chart
+  I->>F: GET Patient, Encounter, Condition, Allergy, Medication, Immunization, Observation, Appointment
+  F-->>I: Patient records
+  I->>I: Split Vitals vs. Labs, draw trend chart, create DOS checkboxes
+  P->>I: Check/uncheck DOS dates
+  I-->>P: Filter all 7 clinical cards
+
+  Note over P,F: Book Follow-up
+  P->>I: Enter visit date & reason
+  I->>F: POST Appointment (or save locally if read-only)
+  I-->>P: Show reminder banner, .ics download & update Calendar
+
+  Note over P,V: SMART Health Link & QR Code
+  P->>I: Click Create SMART Health Link
+  I->>J: Encrypt IPS Bundle (AES-256-GCM)
+  J-->>I: Encrypted file + secret key
+  I->>V: Create SHL & upload encrypted file
+  V-->>I: Hosted SHL URL
+  I-->>P: Show #shlink:/ URL + QR code
 ```
-
-## Publishing your own copy
-
 1. Fork `https://github.com/HueMan1204/PatientCareApp` (keeping `.nojekyll`).
 2. In **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/(root)**, and click **Save**.
 3. Wait 1–2 minutes, then open `https://<owner>.github.io/<repo>/launch.html`.
