@@ -1,6 +1,6 @@
 # Patient Care Smart App
 
-A provider-facing SMART on FHIR clinical dashboard that helps physicians and care teams search patients by name or age, filter separated clinical records by Date of Service (DOS), visualize longitudinal disease progression, manage a weekly or monthly provider appointment calendar with `.ics` reminders, and share an encrypted International Patient Summary (IPS) via a SMART Health Link QR code. It runs as static files on GitHub Pages against the SMART Health IT R4 sandbox, which holds **synthetic patients only**.
+A provider-facing SMART on FHIR clinical dashboard that helps outpatient clinicians search patients by name or age, isolate separated clinical records by Date of Service (DOS), visualize longitudinal disease progression, manage a weekly or monthly provider appointment calendar with `.ics` reminders, and share an encrypted International Patient Summary (IPS) via a SMART Health Link QR code. It runs as static files on GitHub Pages against the SMART Health IT R4 sandbox, which holds **synthetic patients only**.
 
 - **App:** https://hueman1204.github.io/PatientCareApp/launch.html
 - **Repository:** https://github.com/HueMan1204/PatientCareApp
@@ -9,102 +9,119 @@ A provider-facing SMART on FHIR clinical dashboard that helps physicians and car
 
 | Item | Value |
 | --- | --- |
-| First URL to open | `https://hueman1204.github.io/PatientCareApp/launch.html` |
-| Sandbox | SMART Health IT R4 sandbox (`launch.smarthealthit.org`). No launcher setup is needed: `launch.html` already contains the sandbox settings. |
-| Launch mode | Provider standalone launch (`launch_type: "provider-standalone"` encoded in `simConfig`) |
-| Settings to enter | None. All configuration is public and already in `launch.html` (see Requirement 3). |
+| Exact starting URL | `https://hueman1204.github.io/PatientCareApp/launch.html` |
+| Sandbox | SMART Health IT R4 sandbox (`launch.smarthealthit.org`). No manual launcher setup is needed: `launch.html` already encodes the sandbox configuration. |
+| Launch mode & test account | Provider standalone launch (`launch_type: "provider-standalone"`). Any demo practitioner in the sandbox dropdown works, and **any password** (or leaving the password as pre-filled) is accepted. |
+| Settings to enter | None. All configuration is public and built into `launch.html` (see Requirement 3). |
 
-Steps:
+Steps to launch and verify the app works:
 
-1. Open the first URL above. The page shows **"Starting provider sign-in…"** with the Patient Care Smart App emblem and redirects to the SMART sandbox.
-2. On **Practitioner Login**, choose any practitioner from the dropdown and select **Login**. The sandbox accepts any password for its demo users.
-3. On **Authorize App Launch** (if prompted), review the requested permissions and select **Approve**.
-4. The browser returns to `index.html`. **Success:** the top bar displays **Patient Care Smart App**, the signed-in Practitioner's name badge, **Sign out**, and two top navigation tabs: **Patient Care & Charts** and **Provider Appointment Calendar**.
-5. Search and select a patient: in **1. Find & Select Patient**, type a name (for example `Smith`) or an age/range (for example `50` or `30-60`) and select **Search**, or pick any patient from the initial directory and select **View Chart**.
-6. Review trends and DOS-filtered records:
-   - In **2. Clinical & Disease Progression Chart**, pick any vital sign or lab metric from the dropdown to view its longitudinal line chart across Dates of Service.
-   - In **3. Filter All Clinical Records by Date of Service (DOS)**, check or uncheck DOS chips (or use **Select All DOS**, **Latest DOS Only**, and **Clear All**) to filter Encounters, Problems, Allergies, Medications, Immunizations, Vital Signs, and Lab Results together.
-7. Schedule a follow-up and check the calendar: in **4. Schedule Follow-up & Reminders**, choose a date/time, enter a clinical note, and select **Book Appointment**. An upcoming reminder banner appears with a **Download .ics Reminder** button, and the appointment syncs to the **Provider Appointment Calendar** tab (where you can switch between **Week View** and **Month View**, and click any appointment to jump to that patient's chart).
-8. Share the summary: at the bottom in **5. Share International Patient Summary (SMART Health Link)**, select **Create SMART Health Link & QR Code** and scan the QR code with a phone or open the generated link.
+1. Open `https://hueman1204.github.io/PatientCareApp/launch.html`. The page shows **"Starting provider sign-in…"** and redirects to the SMART sandbox.
+2. On **Practitioner Login**, choose any demo practitioner from the dropdown and click **Login** (any password works).
+3. If **Authorize App Launch** appears, review the requested permissions and click **Approve**.
+4. The browser redirects to `index.html`. **How you know you're in:** the top header displays **Patient Care Smart App**, the signed-in Practitioner's name pill, a **Sign out** button, two top tabs (**Patient Care & Charts** and **Provider Appointment Calendar**), and **1. Find & Select Patient** pre-loaded with up to 50 patients.
+5. **Try a first action to confirm it works:**
+   - In **1. Find & Select Patient**, type `a` in **Patient Name** (or `30-60` in **Age or Range**) and click **Search**. A filtered list of matching synthetic patients appears.
+   - Click **View Chart** on any patient. The **Active Patient Chart** banner, **2. Clinical & Disease Progression Chart**, and **3. Filter All Clinical Records by Date of Service (DOS)** load below.
+   - Click **Select All DOS** (or check individual DOS chips) to see separated **Encounters**, **Problems**, **Allergies**, **Medications**, **Immunizations**, **Vital Signs**, and **Lab & Diagnostic Results** update live.
+6. **Optional extra checks:**
+   - In **4. Schedule Follow-up & Reminders**, pick a future date/time, type `Follow-up BP check`, and click **Book Appointment**, then click the **Provider Appointment Calendar** tab at the top to view the appointment in **Week View** or **Month View**.
+   - In **5. Share International Patient Summary (SMART Health Link)**, click **Create SMART Health Link & QR Code** and scan the QR code with a phone camera or open the generated viewer link.
 
-If sign-in shows an error, select **Retry Sign-In** on `launch.html` or close the tab and start again from step 1.
+If sign-in shows an error (for example, from refreshing an expired single-use OAuth code), click **Retry Sign-In** on `launch.html` or open `launch.html` in a fresh tab and repeat from step 1.
 
 ## Requirement 1: Working app and clear purpose
 
-**Who it is for:** outpatient physicians, nurse practitioners, and clinical care coordinators.
-**Problem:** preparing for or conducting a patient visit typically forces clinicians to click through disconnected EHR screens where vital signs and lab results are mixed together, historical Dates of Service (DOS) are hard to isolate to a single visit, longitudinal disease trends are buried in text rows, and follow-up scheduling lives in a separate calendar tool.
-**What the user can do:**
+**Who the app is for:** outpatient physicians, nurse practitioners, and clinical care coordinators.
 
-- Search across sandbox patients by **Patient Name** and/or **Age or Age Range** (such as `45` or `30-60`).
-- Visualize longitudinal disease and vital-sign progression across all DOS dates on an interactive **Chart.js** trend chart (supporting both single-value observations and multi-component readings like Systolic and Diastolic Blood Pressure).
-- Filter **all seven separated clinical cards**—Encounters/Visits, Problems/Conditions, Allergies & Intolerances, Medications, Immunizations, Vital Signs, and Lab & Diagnostic Results—by checking one or more **DOS checkboxes**.
-- Schedule follow-up appointments with configurable reminder lead times (`1h`, `24h`, `48h`), export `.ics` calendar alarms, and review the signed-in clinician's schedule in a dedicated **Provider Appointment Calendar** tab supporting **Week View** and **Month View**.
-- Package the open patient's record into an **International Patient Summary (IPS)** Document Bundle and share it via an encrypted **SMART Health Link** and QR code.
+**What problem it solves:** reviewing a patient's history before or during a visit often forces clinicians to click through scattered EHR tabs where vital signs and lab results are mixed in a single stream, records from different Dates of Service (DOS) are hard to isolate to one encounter, longitudinal disease trends are buried in text rows, and follow-up scheduling or care-summary sharing requires switching tools.
 
-**Changes from the starter app:** the starter was a patient-facing standalone app (`My summary`) that loaded one signed-in patient's record into five plain lists and created a SMART Health Link. This app converts the workflow into a **provider standalone** portal (`Practitioner` login with `user/*.*` scopes), adds multi-patient search by name and age range, separates Vital Signs from Lab & Diagnostic Results, introduces unified DOS checkbox filtering across seven clinical sections, adds a longitudinal clinical progression chart, builds follow-up appointment booking with `.ics` reminders plus a Week/Month Provider Calendar tab, and applies a custom 3D UI styled around the Patient Care Smart App brand palette.
+**What was built and changed from the starter app:**
+The starter app was a single-patient standalone page (`My summary`) that signed in as one patient, displayed five plain bulleted lists, and created a SMART Health Link. This project transforms it into a **provider-facing clinical workspace**:
+
+- Switched from patient launch to **Provider Standalone launch** (`Practitioner` sign-in with `user/*.*` scopes) and displays the active practitioner's identity in the header.
+- Added **multi-patient search** by **Patient Name** and **Age or Age Range** (e.g., `45` or `30-60`).
+- Separated `Observation` records into two distinct clinical panels—**Vital Signs** vs. **Lab & Diagnostic Results**—and added `Encounter` visit history.
+- Built a **unified DOS checkbox filter** (**Select All DOS**, **Latest DOS Only**, **Clear All**, plus per-date chips) that filters all seven clinical sections simultaneously.
+- Added an interactive **Chart.js Clinical & Disease Progression Chart** plotting quantitative vitals and lab trends (including multi-component Systolic/Diastolic Blood Pressure) across DOS dates.
+- Added **follow-up appointment booking** (`Appointment`) with `.ics` calendar reminder downloads and a dedicated **Provider Appointment Calendar** top tab with **Week View** and **Month View** grids.
+- Upgraded the IPS generator to include both **Vital Signs** (`8716-3`) and **Results** (`30954-2`) sections, wrapped in a custom 3D brand UI matching the Patient Care Smart App logo.
 
 ## Requirement 2: FHIR data retrieval and use
 
-**Sandbox:** `https://launch.smarthealthit.org/v/r4/sim/…/fhir` (FHIR R4, synthetic data).
+**Sandbox:** `https://launch.smarthealthit.org/v/r4/sim/…/fhir` (FHIR R4, synthetic Synthea data).
 
-| Resource | Requests | Used for |
+| Resource | Example Request(s) | What the app does with the response |
 | --- | --- | --- |
-| Practitioner | `GET {fhirUser}` (e.g., `Practitioner/{id}`) | Header badge naming the signed-in clinician, `Appointment.participant` linkage, and filtering the Provider Appointment Calendar |
-| Patient | `GET Patient?_count=50&name=…&birthdate=le…&birthdate=ge…`, `GET Patient/{id}` | Patient search by name and age/birthdate bounds, directory rows, active chart banner, and IPS subject |
-| Encounter | `GET Encounter?patient={id}&_count=100` | Encounters / Visits card and DOS visit dates |
-| Condition | `GET Condition?patient={id}&_count=100` | Problems / Conditions card (with clinical status and DOS) and IPS Problems section (`11450-4`) |
-| AllergyIntolerance | `GET AllergyIntolerance?patient={id}&_count=50` | Allergies & Intolerances card and IPS Allergies section (`48765-2`) |
-| MedicationRequest | `GET MedicationRequest?patient={id}&_count=100` | Medications card (with prescription status and DOS) and IPS Medications section (`10160-0`) |
-| Immunization | `GET Immunization?patient={id}&_count=50` | Immunizations card and IPS Immunizations section (`11369-6`) |
-| Observation | `GET Observation?patient={id}&_count=250` | Separated into **Vital Signs** vs. **Lab & Diagnostic Results**, plotted on the progression line chart, and packaged into IPS Vital Signs (`8716-3`) and Results (`30954-2`) sections |
-| Appointment | `GET Appointment?actor={patientId}&_count=50`, `GET Appointment?actor=Practitioner/{id}&_count=100`, `POST Appointment` | Patient appointment history, upcoming reminder banner, `.ics` export, and Provider Week/Month Calendar (with `localStorage` fallback when the public sandbox rejects writes) |
+| Practitioner | `GET Practitioner/{id}` (via `client.user.fhirUser`) | Reads the signed-in provider's name and resource type for the top header badge, links booked appointments to the practitioner, and scopes the Provider Appointment Calendar. |
+| Patient | `GET Patient?_count=50&name=a&birthdate=le1996-12-21&birthdate=ge1965-12-21`<br>`GET Patient/{id}` | Populates the searchable patient directory (applying server-side `birthdate` bounds and exact client-side age filtering), renders the **Active Patient Chart** demographics banner, and supplies the IPS `Patient` entry. |
+| Encounter | `GET Encounter?patient={id}&_count=100` | Renders visit types, statuses, and dates in the **Encounters / Visits** card and contributes visit dates to the unified DOS checkboxes. |
+| Condition | `GET Condition?patient={id}&_count=100` | Populates the **Problems / Conditions** card (showing condition name, clinical status such as `[active]`, and DOS badge) and builds the IPS Problems section (`11450-4`). |
+| AllergyIntolerance | `GET AllergyIntolerance?patient={id}&_count=50` | Populates the **Allergies & Intolerances** card filtered by DOS and builds the IPS Allergies section (`48765-2`). |
+| MedicationRequest | `GET MedicationRequest?patient={id}&_count=100` | Populates the **Medications** card (medication display name, order status, and DOS badge) and builds the IPS Medications section (`10160-0`). |
+| Immunization | `GET Immunization?patient={id}&_count=50` | Populates the **Immunizations** card (vaccine name and administration DOS) and builds the IPS Immunizations section (`11369-6`). |
+| Observation | `GET Observation?patient={id}&_count=250` | `isVitalObservation()` splits responses by `Observation.category` and LOINC codes into the **Vital Signs** card vs. **Lab & Diagnostic Results** card; numeric values feed the **Chart.js** progression chart and IPS Vital Signs (`8716-3`) / Results (`30954-2`) sections. |
+| Appointment | `GET Appointment?actor={patientId}&_count=50`<br>`GET Appointment?actor=Practitioner/{id}&_count=100`<br>`POST Appointment` | Displays the patient's past/upcoming visits, triggers the **Upcoming Appointment Reminder** banner with `.ics` export, and populates the **Provider Appointment Calendar** Week/Month grid (falling back to browser `localStorage` if the public sandbox blocks `POST` writes). |
 
-**How the resources relate:** the signed-in clinician's identity (`Practitioner/{id}`) is read from the OIDC `fhirUser` claim. Clinical resources link to the selected patient through `patient` or `subject` references (`Patient/{id}`), while `Appointment` links both `Patient/{id}` and `Practitioner/{id}` inside `Appointment.participant[].actor`. In `index.html`, `isVitalObservation()` inspects `Observation.category` (`vital-signs` vs. `laboratory`) and standard vital-sign LOINC codes to separate vitals from labs, while `getResourceDate()` normalizes clinical timestamps (`effectiveDateTime`, `period.start`, `occurrenceDateTime`, `authoredOn`, `onsetDateTime`, `recordedDate`) into `YYYY-MM-DD` DOS keys so `buildUnifiedDosCheckboxes()` filters every clinical section consistently.
-
-**Code:** all FHIR calls are in `index.html`: `initProviderApp()` resolves `client.user.fhirUser`; `searchPatients()` queries `Patient` with `birthdate` range parameters and refines exact age client-side; `selectPatient()` and `searchByPatient()` retrieve the patient's chart concurrently with `Promise.all()`; `scheduleAppointment()` calls `fhirClient.create()` for `Appointment`; `loadProviderSchedule()` aggregates provider appointments for the Week/Month calendar.
+**How resources connect in code (`index.html`):** every clinical resource references `Patient/{id}` via `patient`, `subject`, or `Appointment.participant[].actor`. `selectPatient()` fetches all chart resources in parallel with `Promise.all()`, while `getResourceDate()` extracts the clinical timestamp (`effectiveDateTime`, `period.start`, `occurrenceDateTime`, `authoredOn`, `onsetDateTime`, or `recordedDate`) so every item can be sorted newest-first and filtered by `YYYY-MM-DD` DOS checkboxes.
 
 ## Requirement 3: SMART workflow and settings
 
-Library: [`fhirclient.js` 3.0.1](https://docs.smarthealthit.org/client-js/), loaded from jsDelivr.
+**SMART Library:** [`fhirclient.js` v3.0.1](https://docs.smarthealthit.org/client-js/) loaded via jsDelivr CDN (`FHIR.oauth2.authorize` and `FHIR.oauth2.ready`).
 
-| Component | In this app |
+| Setting / Step | Actual Configuration & Behavior in This App |
 | --- | --- |
-| Launch type | **Provider Standalone** (and compatible with EHR launch if `iss` and `launch` query parameters are passed). Opened via `launch.html`, which encodes `simConfig` (`launch_type: "provider-standalone"`, `launch_prov: "1"`, `skip_login: false`) in Base64URL. It intentionally omits `launch/patient` so no single patient is locked at sign-in and the practitioner can search across patients and view their full calendar. |
-| FHIR server base URL (`iss`) | `sandboxIss`, constructed as `https://launch.smarthealthit.org/v/r4/sim/{encodedSim}/fhir` (unless overridden by `?iss=`). `FHIR.oauth2.authorize()` queries `{iss}/.well-known/smart-configuration` to discover the authorization and token endpoints. |
-| Client ID | `my_web_app`: public client identifier recognized by the SMART Health IT sandbox. It is not a secret. As a browser-only public client, the app uses **no client secret** and relies on PKCE (`code_verifier` / `code_challenge`) to secure the authorization code exchange. |
-| Scopes | `openid fhirUser profile offline_access user/*.*` (with `launch` added only if an EHR launch token is present). `openid` and `fhirUser` return the ID token identifying the signed-in `Practitioner`; `user/*.*` grants provider-level access to search patients, read clinical resources across DOS, and read/create `Appointment` resources. |
-| Redirect URI | `index.html`, resolved relative to `launch.html` (`https://hueman1204.github.io/PatientCareApp/index.html`), where the authorization server returns `?code=…&state=…`. |
-| Starting authorization | `launch.html` clears any stale `sessionStorage`, constructs `authConfig`, and invokes `FHIR.oauth2.authorize(authConfig)`. The library generates PKCE parameters and `state`, stores them in `sessionStorage`, and redirects to the SMART sandbox login page. |
-| Completing authorization | `index.html` calls `FHIR.oauth2.ready()`, which verifies `state`, exchanges the authorization `code` and `code_verifier` at the token endpoint for an `access_token`, and returns a `client` that attaches `Authorization: Bearer {access_token}` to subsequent FHIR requests. |
-
-Flow: `launch.html` → SMART sandbox Practitioner Login & approval → redirect to `index.html?code=…&state=…` → PKCE token exchange → authenticated FHIR requests for patient charts and provider calendar. See the diagram below.
+| Launch type | **Provider Standalone launch** (`launch_type: "provider-standalone"`, `launch_prov: "1"`, `skip_login: false` Base64URL-encoded into `simConfig` in `launch.html`). It also supports EHR launch if `?iss=` and `?launch=` query parameters are provided. No `launch/patient` scope is requested at sign-in so the clinician isn't locked to a single patient and can search across patients. |
+| FHIR server URL (`iss`) | `https://launch.smarthealthit.org/v/r4/sim/{encodedSim}/fhir` (built dynamically in `launch.html`, or overridden by `?iss=`). |
+| Client ID | `my_web_app` — a public client identifier accepted by the SMART sandbox. Because this is a static browser-based public client, there is **no client secret**; PKCE secures the code exchange instead. |
+| Scopes requested & what they allow | `openid fhirUser profile offline_access user/*.*` (plus `launch` only if an EHR launch token is present):<br>• `openid` & `fhirUser`: return an OIDC ID token containing the signed-in `Practitioner/{id}` URL.<br>• `profile`: provides basic user profile claims.<br>• `offline_access`: requests refresh capability where supported by the sandbox.<br>• `user/*.*`: grants provider-level read/write access to resources the signed-in practitioner is authorized to see—required to search across `Patient` records, read all 7 clinical resource types, and `POST` new `Appointment` resources. |
+| Redirect URI | `index.html` — resolved relative to `launch.html` to `https://hueman1204.github.io/PatientCareApp/index.html`. |
+| How sign-in & PKCE token exchange work | 1. **Discovery & Redirect (`launch.html`):** `sessionStorage.clear()` removes stale sessions, then `FHIR.oauth2.authorize(authConfig)` fetches `{iss}/.well-known/smart-configuration` to discover the `authorization_endpoint` and `token_endpoint`. `fhirclient.js` generates a cryptographic `state` parameter and PKCE `code_verifier` / `code_challenge`, saves them in `sessionStorage`, and redirects the browser to the SMART sandbox.<br>2. **Login & Approval (Sandbox):** The user signs in as a Practitioner and approves the requested scopes; the authorization server redirects back to `index.html?code=…&state=…`.<br>3. **Code-to-Token Exchange (`index.html`):** `FHIR.oauth2.ready()` verifies that the returned `state` matches `sessionStorage`, sends a `POST` request with the authorization `code` and PKCE `code_verifier` to the `token_endpoint`, and receives the `access_token` and `id_token`.<br>4. **Authenticated FHIR Calls:** `ready()` resolves to an authenticated `client` instance; every `fhirClient.request()` and `fhirClient.create()` automatically attaches `Authorization: Bearer <access_token>`. |
 
 ## Requirement 4: Accurate and understandable information
 
-- Clinical timestamps are normalized to `YYYY-MM-DD` badges (`DOS: YYYY-MM-DD`, or `No DOS` if unrecorded), and lists are ordered from newest to oldest visit.
-- Unrounded synthetic floating-point values (such as `68.24598685733501 mg/dL`) are rounded cleanly to at most two decimal places (`68.25 mg/dL`) via `roundNumber()` while keeping clinical units and multi-component groupings (such as Systolic / Diastolic Blood Pressure).
-- Missing fields display explicit text (**"Name not recorded"**, **"gender not recorded"**, **"age not recorded"**), and empty filtered cards distinguish between **"None recorded on selected DOS"** and **"Check a DOS chip above to view records"** so filtered-out data is not confused with an absence of clinical history.
-- Count badges on every clinical section header and on the Provider Appointment Calendar tab update live as filters or periods change.
-- Plain-language status text reports search progress, chart emptiness, SHL encryption/hosting steps, authorization failures, and read-only sandbox fallbacks when saving appointments.
+- **When data is missing or empty:**
+  - Missing demographic fields display explicit labels: `"Name not recorded"`, `"gender not recorded"`, `"DOB: not recorded"`, and `"age not recorded"`.
+  - Resources without a clinical timestamp display a `"No DOS"` badge and group under `"No DOS Recorded"` in the DOS filter bar so undated records are never hidden.
+  - When a clinical section has zero items for the checked DOS dates, the card explicitly states **"No records returned for selected DOS (record may be incomplete)"** (or **"Check a DOS chip above to view records"** when all DOS chips are cleared), making clear that an empty server response or date filter does not guarantee the patient has no allergies, conditions, or medications.
+  - If a patient has no numeric observations, the chart hides the canvas and shows: *"No numeric observations available to plot for this patient."*
+- **When a request fails:**
+  - Authorization or patient-load failures display a visible red error banner (`#error`) in plain language, and `launch.html` hides the spinner and reveals **Retry Sign-In** and **Back to Dashboard** buttons.
+  - Patient directory search failures report `"Search failed: <reason>"` directly below the search bar.
+  - Individual clinical section queries (`searchByPatient()`) catch per-resource errors gracefully so one unavailable resource endpoint does not crash the rest of the patient's chart.
+  - When the public SMART sandbox rejects `POST /Appointment` writes (read-only restriction), the app notifies the user: *"Appointment saved locally with reminder and synced to Provider Calendar."*
+- **When the app shows only part of the record (truncation & formatting limits):**
+  - To keep browser performance responsive, directory searches request up to **50 patients** (`_count=50`) and show `"Showing N patient(s)."`
+  - Per-patient clinical reads request up to **100** `Encounter`, `Condition`, and `MedicationRequest` records, **50** `AllergyIntolerance`, `Immunization`, and `Appointment` records, and **250** `Observation` records (`_count=250`).
+  - Generated IPS SMART Health Link bundles include at most the **15 most recent Vital Signs** and **25 most recent Lab Results** so encrypted QR payloads remain compact and fast to scan.
+  - Long synthetic floating-point values (e.g., `68.24598685733501 mg/dL`) are rounded to two decimal places (`68.25 mg/dL`) via `roundNumber()`.
 
 ## Requirement 5: Responsible development
 
-- **Synthetic data:** the application connects solely to the SMART Health IT R4 sandbox, which serves synthetic patient records. It must not be connected to production EHRs or real PHI without institutional security review and HIPAA-compliant hosting.
-- **Secret protection:** no passwords, client secrets, or API tokens are stored in the repository. OAuth2 state and access tokens live only in the active tab's `sessionStorage` and are cleared when the user selects **Sign out** or launches a new session. When creating a SMART Health Link, the 32-byte AES-256-GCM key is generated in memory via `crypto.getRandomValues()` and placed after `#` in the viewer URL (`#shlink:/…`), keeping the decryption key out of HTTP server request logs.
-- **Limitations:** patient directory searches fetch up to 50 matching records per query and `Observation` reads fetch up to 250 records per patient (IPS bundles include up to 15 vitals and 25 lab results to keep encrypted payloads compact); when the public SMART sandbox blocks `POST /Appointment` writes, new appointments fall back to browser `localStorage` so scheduling, `.ics` reminders, and the Week/Month Provider Calendar remain testable in that browser; SMART Health Links use the public demo service `api.vaxx.link` without passcode or expiration controls.
+- **Source of test data (Synthetic Only):** All patient and practitioner data comes exclusively from the public SMART Health IT R4 sandbox (`launch.smarthealthit.org`), which contains synthetic Synthea records. No real patients or PHI are accessed, and the app must not be used with real clinical data without production security controls.
+- **What the app can access:** Using provider standalone launch (`user/*.*`), the app accesses synthetic `Practitioner`, `Patient`, `Encounter`, `Condition`, `AllergyIntolerance`, `MedicationRequest`, `Immunization`, `Observation`, and `Appointment` resources permitted by the sandbox token, plus browser `localStorage` solely for demo appointment fallback (`pca_appts_*`).
+- **Keeping tokens, passwords, and secrets out of GitHub and the recorded demo:**
+  - **GitHub repository:** Contains static HTML/CSS/JS only—zero passwords, client secrets, API keys, or hardcoded bearer tokens. As a public SMART client, PKCE replaces any client secret.
+  - **Browser runtime & exports:** OAuth2 `access_token` and PKCE state live strictly in tab-scoped `sessionStorage` managed by `fhirclient.js` and are wiped immediately when clicking **Sign out** or starting a new launch. Exported `.ics` calendar files contain only appointment time and summary text—never tokens. For SMART Health Links, the 32-byte AES-256-GCM decryption key is generated in-browser (`crypto.getRandomValues`) and appended after `#` in the viewer URL (`#shlink:/…`), which browsers do not send in HTTP requests to the viewer server.
+  - **Recorded demo:** The UI never prints raw OAuth `access_token` strings on screen, the sandbox login masks the demo password field, and browser DevTools (`sessionStorage` / Network `Authorization` headers) are kept closed during recording so bearer tokens never appear on video.
 
-## Requirement 6: "Kill the Clipboard" feature
+## Requirement 6: "Kill the Clipboard" feature (Optional)
 
-**Requirement 6: Not applicable.** Because Patient Care Smart App is a provider-facing clinical dashboard rather than a patient-facing app, the patient clipboard intake requirement does not apply. However, the app includes full **International Patient Summary (IPS)** generation (`ipsBundle()`) and encrypted **SMART Health Link** QR sharing (`createHealthLink()`) so clinicians can hand patients or referring providers a scannable digital summary instead of paper printouts.
+**Requirement 6: Not applicable (provider-facing app), though IPS + SMART Health Link QR sharing is fully implemented.**
+Because Patient Care Smart App is built for clinicians rather than patient self-registration, patient intake clipboard replacement is marked *Not applicable*. However, **Section 5** implements a working **International Patient Summary (IPS)** and **SMART Health Link (SHL)** workflow (`ipsBundle()` and `createHealthLink()`):
+
+1. The app compiles the selected patient's demographics, Problems (`11450-4`), Allergies (`48765-2`), Medications (`10160-0`), Immunizations (`11369-6`), Vital Signs (`8716-3`), and Lab Results (`30954-2`) into a standard FHIR R4 `document` Bundle (`Composition` LOINC `60591-5`).
+2. It encrypts the IPS JSON in the browser using `jose` (`CompactEncrypt`, `alg: "dir"`, `enc: "A256GCM"`) with a random 256-bit key, uploads the ciphertext to the public SHL demo server (`https://api.vaxx.link/api/shl`), and encodes the manifest URL + decryption key into a `shlink:/` viewer link and **220×220 QR code**.
+3. **How it reduces repeated data entry:** Patients or external specialists can scan the QR code on their phone to open a structured, portable clinical summary immediately—avoiding paper printouts and repeated manual re-typing of medications, allergies, problems, and recent labs during referrals or follow-up visits.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `launch.html` | Provider standalone entry point: clears prior `sessionStorage` state, encodes `simConfig`, and starts OAuth2/PKCE sign-in with `FHIR.oauth2.authorize()`. |
-| `index.html` | Redirect target and main application: top workspace tabs, patient name/age search, Chart.js progression trends, unified DOS checkbox filter across 7 clinical cards, follow-up appointment booking with `.ics` reminders, Week/Month Provider Calendar, and IPS SMART Health Link QR generator. |
-| `README.md` | Launch guide, architecture documentation, requirement mapping, and sequence diagram. |
-| `.nojekyll` | Ensures GitHub Pages serves static assets without Jekyll processing (recommended on GitHub Pages). |
+| `launch.html` | Provider standalone entry page: clears prior `sessionStorage`, encodes `simConfig`, and initiates SMART OAuth2 + PKCE authorization via `FHIR.oauth2.authorize()`. |
+| `index.html` | Redirect target and full provider dashboard: top workspace tabs, patient name/age search, Chart.js progression trends, unified DOS checkbox filtering across 7 separated clinical sections, follow-up `Appointment` booking with `.ics` reminders, Week/Month Provider Calendar, and IPS SMART Health Link QR code generator. |
+| `README.md` | Launch instructions, requirement-by-requirement documentation, and architecture diagram. |
+| `.nojekyll` | Ensures GitHub Pages serves static files directly without Jekyll processing. |
 
 ## Diagram
 
@@ -120,54 +137,54 @@ sequenceDiagram
   participant V as api.vaxx.link
 
   P->>L: Open launch.html
-  L->>A: authorize(), provider-standalone simConfig, user/*.* scopes
-  A-->>P: Practitioner Login + approve scopes
+  L->>A: authorize() with provider-standalone simConfig & user/*.* scopes (PKCE)
+  A-->>P: Practitioner Login + Approve permissions
   A->>I: Redirect to index.html?code=…&state=…
-  I->>A: FHIR.oauth2.ready() exchanges code for token (PKCE)
+  I->>A: FHIR.oauth2.ready() exchanges code + code_verifier for token
   A-->>I: access_token + id_token (fhirUser)
 
-  Note over P,F: Workspace & Provider Calendar Load
+  Note over P,F: Workspace & Provider Calendar Initialization
   I->>F: GET Practitioner/{id} (from fhirUser)
-  F-->>I: Practitioner resource
-  par Patient Directory & Provider Schedule
+  F-->>I: Practitioner profile
+  par Initial Patient Directory & Provider Schedule
     I->>F: GET Patient?_count=50 (& optional name / birthdate bounds)
     F-->>I: Patient Bundle
-  and Provider Appointments
+  and Provider Schedule
     I->>F: GET Appointment?actor=Practitioner/{id}&_count=100
-    F-->>I: Appointment Bundle (+ merge localStorage bookings)
+    F-->>I: Appointment Bundle (+ merge localStorage fallback bookings)
   end
-  P->>I: Open Provider Appointment Calendar tab (Week / Month View)
-  I-->>P: Render 7-day Week or Month schedule grid
+  P->>I: Switch to Provider Appointment Calendar tab (Week / Month View)
+  I-->>P: Render 7-day Week or Month calendar grid
 
   Note over P,F: Patient Chart, Progression Chart & Unified DOS Filter
-  P->>I: Search by Name or Age & select View Chart
+  P->>I: Search by Name/Age & click View Chart
   I->>F: GET Patient/{id}, Encounter, Condition, AllergyIntolerance, MedicationRequest, Immunization, Observation, Appointment
-  F-->>I: Patient clinical resources
-  I->>I: Split Vital Signs vs. Lab Results, plot Chart.js trends, build DOS checkboxes
+  F-->>I: Clinical resources
+  I->>I: Separate Vital Signs vs. Lab Results, plot Chart.js trends, build DOS checkboxes
   P->>I: Toggle DOS checkboxes (Latest / Select All / Specific DOS)
   I-->>P: Filter all 7 separated clinical sections to checked DOS dates
 
-  Note over P,F: Follow-up Appointment & .ics Reminder
-  P->>I: Book follow-up date, clinical reason & reminder lead time
+  Note over P,F: Follow-up Booking & .ics Reminder
+  P->>I: Submit follow-up date, clinical note & reminder lead time
   I->>F: POST Appointment (fallback to localStorage if sandbox is read-only)
-  I-->>P: Update reminder banner, .ics download & Provider Calendar
+  I-->>P: Display reminder banner, .ics download & update Provider Calendar
 
   Note over P,V: SMART Health Link (IPS)
-  P->>I: Select Create SMART Health Link & QR Code
-  I->>I: Build IPS Document Bundle (Problems, Allergies, Meds, Immunizations, Vitals, Results)
+  P->>I: Click Create SMART Health Link & QR Code
+  I->>I: Assemble IPS Document Bundle (6 clinical sections)
   I->>J: CompactEncrypt(Bundle), alg=dir, enc=A256GCM
-  J-->>I: JWE + random 32-byte key
+  J-->>I: JWE ciphertext + random 32-byte key
   I->>V: POST /api/shl {}
   V-->>I: { id, managementToken }
   I->>V: POST /api/shl/{id}/file (Authorization: Bearer managementToken, body: JWE)
   V-->>I: 200 OK
-  I-->>P: Viewer link (shlink:/…) + scannable QR code
+  I-->>P: Viewer URL (#shlink:/…) + scannable QR code
 ```
 
 ## Publishing your own copy
 
-1. Fork `https://github.com/HueMan1204/PatientCareApp`, keeping `.nojekyll`.
-2. In **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/(root)**, and save.
-3. After a minute or two, open `https://<owner>.github.io/<repo>/launch.html`.
+1. Fork `https://github.com/HueMan1204/PatientCareApp` (keeping `.nojekyll`).
+2. In **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/(root)**, and click **Save**.
+3. Wait 1–2 minutes, then open `https://<owner>.github.io/<repo>/launch.html`.
 
 References: [SMART App Launch](https://hl7.org/fhir/smart-app-launch/) · [FHIR R4](https://hl7.org/fhir/R4/) · [International Patient Summary](https://hl7.org/fhir/uv/ips/) · [SMART Health Links](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html)
