@@ -1,6 +1,6 @@
 # Patient Care Smart App
 
-A provider-facing SMART on FHIR clinical dashboard that helps outpatient clinicians search patients by name or age, isolate separated clinical records by Date of Service (DOS), visualize longitudinal disease progression, manage a weekly or monthly provider appointment calendar with `.ics` reminders, and share an encrypted International Patient Summary (IPS) via a SMART Health Link QR code. It runs as static files on GitHub Pages against the SMART Health IT R4 sandbox, which holds **synthetic patients only**.
+A provider SMART on FHIR app for searching patients, filtering records by visit date (DOS), viewing trend charts, managing a calendar with `.ics` reminders, and sharing an encrypted summary via QR code. Uses **synthetic sandbox data only**.
 
 - **App:** https://hueman1204.github.io/PatientCareApp/launch.html
 - **Repository:** https://github.com/HueMan1204/PatientCareApp
@@ -9,42 +9,33 @@ A provider-facing SMART on FHIR clinical dashboard that helps outpatient clinici
 
 | Item | Value |
 | --- | --- |
-| Exact starting URL | `https://hueman1204.github.io/PatientCareApp/launch.html` |
-| Sandbox | SMART Health IT R4 sandbox (`launch.smarthealthit.org`). No manual launcher setup is needed: `launch.html` already contains the sandbox settings. |
-| Launch mode & test account | Provider standalone launch (sandbox launch type 2). Any demo practitioner in the sandbox dropdown works, and **any password** (or leaving the password as pre-filled) is accepted. |
-| Settings to enter | None. All configuration is public and built into `launch.html` (see Requirement 3). |
+| Start URL | `https://hueman1204.github.io/PatientCareApp/launch.html` |
+| Sandbox | SMART Health IT R4 sandbox (`launch.smarthealthit.org`) — preconfigured |
+| Mode & login | Provider standalone launch; pick any demo practitioner and any password |
+| Settings needed | None |
 
-Steps to launch and verify the app works:
+1. Open `launch.html` to start provider sign-in.
+2. Pick a demo practitioner, click **Login**, and click **Approve** if asked.
+3. On `index.html`, confirm the header shows **Patient Care Smart App**, your practitioner badge, **Sign out**, and the two tabs.
+4. Search `a` or `30-60`, click **View Chart**, and use **Select All DOS** or DOS chips to view records.
+5. Optional: book a follow-up to test the **Provider Appointment Calendar** (Week/Month) and **Create SMART Health Link & QR Code**.
 
-1. Open `https://hueman1204.github.io/PatientCareApp/launch.html`. The page shows **"Starting provider sign-in…"** and redirects to the SMART sandbox.
-2. On **Practitioner Login**, choose any demo practitioner from the dropdown and click **Login** (any password works).
-3. If **Authorize App Launch** appears, review the requested permissions and click **Approve**.
-4. The browser redirects to `index.html`. **How you know you're in:** the top header displays **Patient Care Smart App**, the signed-in Practitioner's name pill, a **Sign out** button, two top tabs (**Patient Care & Charts** and **Provider Appointment Calendar**), and **1. Find & Select Patient** pre-loaded with up to 50 patients.
-5. **Try a first action to confirm it works:**
-   - In **1. Find & Select Patient**, type `a` in **Patient Name** (or `30-60` in **Age or Range**) and click **Search**. A filtered list of matching synthetic patients appears.
-   - Click **View Chart** on any patient. The **Active Patient Chart** banner, **2. Clinical & Disease Progression Chart**, and **3. Filter All Clinical Records by Date of Service (DOS)** load below.
-   - Click **Select All DOS** (or check individual DOS chips) to see separated **Encounters**, **Problems**, **Allergies**, **Medications**, **Immunizations**, **Vital Signs**, and **Lab & Diagnostic Results** update live.
-6. **Optional extra checks:**
-   - In **4. Schedule Follow-up & Reminders**, pick a future date/time, type `Follow-up BP check`, and click **Book Appointment**, then click the **Provider Appointment Calendar** tab at the top to view the appointment in **Week View** or **Month View**.
-   - In **5. Share International Patient Summary (SMART Health Link)**, click **Create SMART Health Link & QR Code** and scan the QR code with a phone camera or open the generated viewer link.
-
-If sign-in shows an error (for example, from refreshing an expired single-use OAuth code), click **Retry Sign-In** on `launch.html` or open `launch.html` in a fresh tab and repeat from step 1.
+If sign-in fails, click **Retry Sign-In** or open `launch.html` in a new tab.
 
 ## Requirement 1: Working app and clear purpose
 
-**Who the app is for:** outpatient physicians, nurse practitioners, and clinical care coordinators.
+**For:** Outpatient doctors, nurse practitioners, and care coordinators.
 
-**What problem it solves:** reviewing a patient's history before or during a visit often forces clinicians to click through scattered EHR tabs where vital signs and lab results are mixed in a single stream, records from different Dates of Service (DOS) are hard to isolate to one encounter, longitudinal disease trends are buried in text rows, and follow-up scheduling or care-summary sharing requires switching tools.
+**Problem:** Visit history, vitals, labs, trend charts, scheduling, and record sharing are often split across separate EHR screens.
 
-**What was built and changed from the starter app:**
-The starter app was a single-patient standalone page (`My summary`) that signed in as one patient, displayed five plain bulleted lists, and created a SMART Health Link. This project transforms it into a **provider-facing clinical workspace**:
+**Changes from the starter app:** Switched from a single-patient app to a provider workspace with:
 
-- Switched from patient launch to **Provider Standalone launch** (`Practitioner` sign-in with `user/*.*` scopes) and displays the active practitioner's identity in the header.
-- Added **multi-patient search** by **Patient Name** and **Age or Age Range** (e.g., `45` or `30-60`).
-- Separated `Observation` records into two distinct clinical panels—**Vital Signs** vs. **Lab & Diagnostic Results**—and added `Encounter` visit history.
-- Built a **unified DOS checkbox filter** (**Select All DOS**, **Latest DOS Only**, **Clear All**, plus per-date chips) that filters all seven clinical sections simultaneously.
-- Added an interactive **Chart.js Clinical & Disease Progression Chart** plotting quantitative vitals and lab trends (including multi-component Systolic/Diastolic Blood Pressure) across DOS dates.
-- Added **follow-up appointment booking** (`Appointment`) with `.ics` calendar reminder downloads and a dedicated **Provider Appointment Calendar** top tab with **Week View** and **Month View** grids.
+- Provider standalone sign-in (`Practitioner` + `user/*.*` scopes)
+- Patient search by name and age/range
+- Separate **Vital Signs** and **Lab & Diagnostic Results** cards, plus **Encounters**
+- Unified DOS checkboxes (**Select All DOS**, **Latest DOS Only**, **Clear All**) across 7 clinical sections
+- **Chart.js** trend charts (including blood pressure)
+- Appointment booking, `.ics` reminders, and a Week/Month **Provider Appointment Calendar**
 
 ## Requirement 2: FHIR data retrieval and use
 
@@ -56,7 +47,7 @@ The starter app was a single-patient standalone page (`My summary`) that signed 
 | Patient | `GET Patient?_count=50&name=a&birthdate=le1996-12-21&birthdate=ge1965-12-21`<br>`GET Patient/{id}` | Populates the searchable patient directory , renders the **Active Patient Chart** demographics banner. |
 | Encounter | `GET Encounter?patient={id}&_count=100` | Renders visit types, statuses, and dates in the **Encounters / Visits** card and contributes visit dates to the unified DOS checkboxes. |
 | Condition | `GET Condition?patient={id}&_count=100` | Populates the **Problems / Conditions** card (showing condition name, clinical status such as `[active]`, and DOS badge). |
-| AllergyIntolerance | `GET AllergyIntolerance?patient={id}&_count=50` | Populates the **Allergies & Intolerances** card filtered by DOS and builds the IPS Allergies section (`48765-2`). |
+| AllergyIntolerance | `GET AllergyIntolerance?patient={id}&_count=50` | Populates the **Allergies & Intolerances** card filtered by DOS. |
 | MedicationRequest | `GET MedicationRequest?patient={id}&_count=100` | Populates the **Medications** card (medication display name, order status, and DOS badge). |
 | Immunization | `GET Immunization?patient={id}&_count=50` | Populates the **Immunizations** card (vaccine name and administration DOS). |
 | Observation | `GET Observation?patient={id}&_count=250` | Separates records into the **Vital Signs** and **Lab & Diagnostic Results** cards, plots numbers on the **trend chart**, and adds them to the IPS summary. |
