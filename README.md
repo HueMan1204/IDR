@@ -111,7 +111,7 @@ This app uses **Section 5** to build an **International Patient Summary (IPS)** 
 
 1. Packs the patient's info, Problems, Allergies, Medications, Immunizations, Vital Signs, and Lab Results into a FHIR IPS document Bundle.
 2. Encrypts the summary in the browser with `jose` (AES-256-GCM), uploads the encrypted file to the demo server (`api.vaxx.link`), and makes a **QR code**.
-3. **Why it helps:** A patient or another doctor can scan the QR code on a phone to view the summary right away, skipping paper clipboards and re-typing records.[cite: 9]
+3. **Why it helps:** A patient or another doctor can scan the QR code on a phone to view the summary right away, skipping paper clipboards and re-typing records.
 
 ## Files
 
