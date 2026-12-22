@@ -106,12 +106,12 @@ The starter app was a single-patient standalone page (`My summary`) that signed 
 
 ## Requirement 6: "Kill the Clipboard" feature (Optional)
 
-**Requirement 6: Not applicable (provider app), with IPS + SMART Health Link QR sharing included.**
-This app is built for doctors rather than patient check-in forms, so this requirement is marked *Not applicable*. Still, **Section 5** builds an **International Patient Summary (IPS)** and **SMART Health Link** QR code (`ipsBundle()` and `createHealthLink()`):
+**Requirement 6: Included (provider-to-patient QR sharing).**
+This app uses **Section 5** to build an **International Patient Summary (IPS)** and **SMART Health Link** QR code (`ipsBundle()` and `createHealthLink()`) so doctors can share records with patients easily:
 
-1. Packs the patient's info, Problems, Allergies, Medications, Immunizations, Vital Signs, and Lab Results into a standard FHIR IPS document Bundle.
-2. Encrypts the summary in the browser with `jose` (AES-256-GCM), uploads the encrypted file to the demo server (`api.vaxx.link`), and turns the link into a **QR code**.
-3. **Why it helps:** A patient or another doctor can scan the QR code on a phone to view the summary right away, cutting down on paper printouts and re-typing records at the next visit.
+1. Packs the patient's info, Problems, Allergies, Medications, Immunizations, Vital Signs, and Lab Results into a FHIR IPS document Bundle.
+2. Encrypts the summary in the browser with `jose` (AES-256-GCM), uploads the encrypted file to the demo server (`api.vaxx.link`), and makes a **QR code**.
+3. **Why it helps:** A patient or another doctor can scan the QR code on a phone to view the summary right away, skipping paper clipboards and re-typing records.[cite: 9]
 
 ## Files
 
