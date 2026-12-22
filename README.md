@@ -10,8 +10,8 @@ A provider-facing SMART on FHIR clinical dashboard that helps outpatient clinici
 | Item | Value |
 | --- | --- |
 | Exact starting URL | `https://hueman1204.github.io/PatientCareApp/launch.html` |
-| Sandbox | SMART Health IT R4 sandbox (`launch.smarthealthit.org`). No manual launcher setup is needed: `launch.html` already encodes the sandbox configuration. |
-| Launch mode & test account | Provider standalone launch (`launch_type: "provider-standalone"`). Any demo practitioner in the sandbox dropdown works, and **any password** (or leaving the password as pre-filled) is accepted. |
+| Sandbox | SMART Health IT R4 sandbox (`launch.smarthealthit.org`). No manual launcher setup is needed: `launch.html` already contains the sandbox settings. |
+| Launch mode & test account | Provider standalone launch (sandbox launch type 2). Any demo practitioner in the sandbox dropdown works, and **any password** (or leaving the password as pre-filled) is accepted. |
 | Settings to enter | None. All configuration is public and built into `launch.html` (see Requirement 3). |
 
 Steps to launch and verify the app works:
