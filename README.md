@@ -45,7 +45,6 @@ The starter app was a single-patient standalone page (`My summary`) that signed 
 - Built a **unified DOS checkbox filter** (**Select All DOS**, **Latest DOS Only**, **Clear All**, plus per-date chips) that filters all seven clinical sections simultaneously.
 - Added an interactive **Chart.js Clinical & Disease Progression Chart** plotting quantitative vitals and lab trends (including multi-component Systolic/Diastolic Blood Pressure) across DOS dates.
 - Added **follow-up appointment booking** (`Appointment`) with `.ics` calendar reminder downloads and a dedicated **Provider Appointment Calendar** top tab with **Week View** and **Month View** grids.
-- Upgraded the IPS generator to include both **Vital Signs** (`8716-3`) and **Results** (`30954-2`) sections, wrapped in a custom 3D brand UI matching the Patient Care Smart App logo.
 
 ## Requirement 2: FHIR data retrieval and use
 
