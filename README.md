@@ -1,6 +1,6 @@
 # Patient Care Smart App
 
-A provider SMART on FHIR app for searching patients, filtering records by visit date (DOS), viewing trend charts, managing a calendar with `.ics` reminders, and sharing an encrypted summary via QR code. Uses **synthetic sandbox data only**.
+A provider-facing SMART on FHIR app designed to help clinicians monitor and review patient health status. Providers can inspect clinical metrics by Date of Service (DOS), track overall health progression with interactive trend charts, book follow-ups and view their own appointment schedule, and share patient summaries faster via an encrypted QR code (SMART Health Link). Uses **synthetic sandbox data only**
 
 - **App:** https://hueman1204.github.io/PatientCareApp/launch.html
 - **Repository:** https://github.com/HueMan1204/PatientCareApp
